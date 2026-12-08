@@ -612,6 +612,16 @@ function ns.IsKnownSlot(s) return ns.Known(s.spellID, s.name, ns.IsKnown, learne
 -- done page): sequence steps not learned yet left out. The stored keys and snapshots keep the full sequence.
 function ns.MacroSetup(setup) return ns.KnownSteps(setup, ns.IsKnownSlot) end
 
+-- Cast with entry: icon and name. A trinket shows the equipped one, else the empty trinket slot.
+function ns.WithIcon(w)
+  if ns.IsTrinket(w) then return GetInventoryItemTexture("player", w.slot) or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Trinket" end
+  return ns.SpellIcon(w.spellID)
+end
+function ns.WithLabel(w)
+  if ns.IsTrinket(w) then return w.slot == 13 and L.TRINKET_1 or L.TRINKET_2 end
+  return ns.CastName(w)
+end
+
 -- What a slot shows: texture, name (tooltip), known, spellID, sequence length. A spell stored
 -- without an ID (GrimorioSetup import) gets it here once the spellbook has it.
 function ns.SlotView(s)

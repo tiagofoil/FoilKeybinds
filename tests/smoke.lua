@@ -37,6 +37,7 @@ local env = {
   UnitName = function() return "Tester" end, GetRealmName = function() return "Realm" end,
   GetLocale = function() return "enUS" end, GameTooltip_Hide = function() end,
   SetCursor = function() end, ResetCursor = function() end, print = function() end, date = os.date,
+  GetInventoryItemTexture = function() return nil end, -- empty trinket slots
 }
 -- Game API namespaces: every function exists and answers nothing.
 local function api() return setmetatable({}, { __index = function() return function() end end }) end
@@ -113,6 +114,39 @@ local function clickKey(k)
   error("no key " .. k)
 end
 assert(same(ns.KEY_ORDER, ns.BOARD), "UI.lua LAYOUT and Core ns.BOARD drifted apart")
+
+-- Column options (v1.2) on key 3: the Normal column's Options menu ticks its three boxes, the card's
+-- Start attack box writes the key, the cast with picker offers the trinkets, and the card's pet box
+-- no longer reads like the picker's "Pet: attack" row.
+clickKey("3")
+local rows = {}
+G.MenuUtil.CreateContextMenu = function(owner, gen)
+  local root = setmetatable({}, { __index = function(_, k)
+    return function(_, label, isSel, setSel)
+      if k == "CreateCheckbox" then rows[#rows + 1] = label; assert(isSel() == false, label .. " starts on"); setSel() end
+      return stub(k)
+    end
+  end })
+  gen(owner, root)
+end
+click(L.OPTIONS)
+local n3 = G.FoilKeybindsDB.keys["3"].slots.normal
+assert(#rows == 3 and n3.noclip and n3.keepOn and n3.stopCast, "Options menu did not set the three options")
+local function clickCheck(text)
+  for _, t in ipairs(frames) do
+    local lbl = rawget(t, "text")
+    if type(lbl) == "table" and rawget(lbl, "__text") == text and t.__scripts.OnClick then return t.__scripts.OnClick(t) end
+  end
+  error("no check " .. text)
+end
+clickCheck(L.START_ATTACK)
+assert(G.FoilKeybindsDB.keys["3"].startAttack == true, "Start attack not saved")
+assert(L.PET_ATTACK_KEY and L.PET_ATTACK_KEY ~= L.PET_ATTACK, "card pet box shares the picker row text")
+clickCheck(L.PET_ATTACK_KEY)
+clickCheck(L.WITH_ADD) -- the dashed button keeps its label on a child
+local hasTrinket = false
+for _, t in ipairs(frames) do if rawget(t, "__text") == L.TRINKET_1 then hasTrinket = true end end
+assert(hasTrinket, "no Trinket 1 row in the cast with picker")
 
 -- Missing package: a message, no error, tried again on the next open.
 G.C_AddOns.LoadAddOn = function() return false, "MISSING" end

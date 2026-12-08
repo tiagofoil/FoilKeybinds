@@ -362,7 +362,9 @@ local function toggle(field, text, y)
   return c
 end
 card.target = toggle("targetEnemy", L.TARGET_ENEMY, -50)
-card.pet = toggle("petAttack", L.PET_ATTACK, -74)
+card.pet = toggle("petAttack", L.PET_ATTACK_KEY, -74)
+card.start = toggle("startAttack", L.START_ATTACK, -74)
+card.start:ClearAllPoints(); card.start:SetPoint("TOPLEFT", 190, -74) -- same row as Pet attacks
 card.show = ns.Button(card, 130, 24)
 card.show:SetPoint("TOPLEFT", 14, -98)
 card.clear = ns.Button(card, 120, 24, L.CLEAR_KEY, T.blood)
@@ -581,6 +583,24 @@ for i, id in ipairs(ns.COLUMNS) do
     s.mouseover = self:GetChecked() and true or false
     commit(function() s.mouseover = old end, id)
   end)
+  -- Options: a menu of checkboxes for the slot (no clip and keep on: plain spell only; stop casting: spell or sequence).
+  c.opt = ns.Button(c, 78, 18, L.OPTIONS)
+  c.opt:SetPoint("TOPRIGHT", -8, -58)
+  c.opt:SetScript("OnClick", function(self)
+    local s = setupOf(current).slots[id]
+    if not s then return end
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      local function box(field, label, hint)
+        local e = root:CreateCheckbox(label, function() local x = setupOf(current).slots[id]; return (x and x[field]) and true or false end,
+          function() changeSlot(id, function(x) x[field] = (not x[field]) or nil; return x end) end)
+        if e and e.SetTooltip then
+          e:SetTooltip(function(tip) tip:SetText(label); tip:AddLine(hint, 0.8, 0.8, 0.8, true) end)
+        end
+      end
+      if not s.seq then box("noclip", L.NOCLIP, L.NOCLIP_HINT); box("keepOn", L.KEEPON, L.KEEPON_HINT) end
+      box("stopCast", L.STOPCAST, L.STOPCAST_HINT)
+    end)
+  end)
   -- Empty slot: one big dashed button.
   c.choose = CreateFrame("Button", nil, c)
   c.choose:SetPoint("TOPLEFT", 8, -40); c.choose:SetPoint("TOPRIGHT", -8, -40); c.choose:SetHeight(110)
@@ -680,9 +700,14 @@ local function drawColumn(c, setup)
   for k, w in ipairs(c.with) do
     local x = with[k]
     w:SetShown(x ~= nil)
-    if x then w.iconF.tex:SetTexture(ns.SpellIcon(x.spellID)); w.name = x.name; w.spellID = x.spellID end
+    if x then w.iconF.tex:SetTexture(ns.WithIcon(x)); w.name = ns.WithLabel(x); w.spellID = x.spellID end
   end
   c.withAdd:SetShown(ns.CanAddWith(s))
+  local spell = s ~= nil and (s.name or s.seq) ~= nil -- not items, not pet slots
+  local n = 0
+  for _, f in ipairs({ "noclip", "keepOn", "stopCast" }) do if s and s[f] then n = n + 1 end end
+  c.opt:SetShown(s ~= nil); c.opt:SetEnabled(spell)
+  c.opt:SetText(n > 0 and L.OPTIONS_N:format(n) or L.OPTIONS)
   c.withAdd:ClearAllPoints(); c.withAdd:SetPoint("TOPLEFT", 8 + #with * 24, -34)
   local list = seq or (s and { s }) or {}
   local top = seq and -60 or -82
@@ -745,7 +770,7 @@ function card:Refresh()
   manageBtn.track:SetVertexColor(unpack(on and T.fel or T.line))
   manageBtn.knob:ClearAllPoints(); manageBtn.knob:SetPoint("CENTER", manageBtn.track, on and "RIGHT" or "LEFT", on and -7 or 7, 0)
   self.hint:SetText(current and not on and L.DRAG_HINT:format(ns.MacroName(current)) or "")
-  for _, w in ipairs({ self.count, self.meter, self.target, self.pet, self.show, self.clear, self.legend, self.swapTip }) do w:SetShown(current ~= nil) end
+  for _, w in ipairs({ self.count, self.meter, self.target, self.pet, self.start, self.show, self.clear, self.legend, self.swapTip }) do w:SetShown(current ~= nil) end
   for _, c in pairs(cols) do c:SetShown(current ~= nil) end
   if not current then
     self.label:SetText(L.PICK_KEY)
@@ -764,6 +789,7 @@ function card:Refresh()
   for _, c in pairs(cols) do drawColumn(c, setup) end
   self.target:SetChecked(setup.targetEnemy or false)
   self.pet:SetChecked(setup.petAttack or false)
+  self.start:SetChecked(setup.startAttack or false)
   self.show:SetText(preview:IsShown() and L.HIDE_MACRO or L.SHOW_MACRO)
   if preview:IsShown() then
     -- One clause per line for reading; the real macro keeps "; " on one line.
@@ -821,6 +847,10 @@ function picker:Open(slot, append)
     for _, p in ipairs(ns.PET_CMDS) do self.all[#self.all + 1] = { pet = p, name = ns.PetLabel({ pet = p }) } end
     if ns.PET_SPECIAL[ns.playerClass] then self.all[#self.all + 1] = { petSpecial = true, name = L.PET_SPECIAL } end
   end
+  if append == "with" then
+    self.all[#self.all + 1] = { trinket = 13, name = L.TRINKET_1 }
+    self.all[#self.all + 1] = { trinket = 14, name = L.TRINKET_2 }
+  end
   self.clear:SetShown(not append)
   for _, s in ipairs(ns.LearnedSpells()) do self.all[#self.all + 1] = s end
   for _, s in ipairs(ns.LowerRanks()) do self.all[#self.all + 1] = s end -- shown only while searching
@@ -858,7 +888,8 @@ function picker:Render()
       else
         local extra = s.future and ("|cff93d35a" .. L.LEVEL:format(s.level) .. "|r") or s.sub and ("|cffa99bb7" .. s.sub .. "|r")
         b.text:SetText(extra and (s.name .. "  " .. extra) or s.name)
-        b.icon:SetTexture(ns.IsPetSlot(s) and ns.PetIcon(s) or s.item and ns.ItemIcon(s.item) or ns.SpellIcon(s.spellID, s.icon))
+        b.icon:SetTexture(s.trinket and ns.WithIcon({ slot = s.trinket }) or ns.IsPetSlot(s) and ns.PetIcon(s)
+          or s.item and ns.ItemIcon(s.item) or ns.SpellIcon(s.spellID, s.icon))
         b.icon:SetDesaturated(s.future or false)
       end
     end
@@ -869,7 +900,7 @@ function picker:Choose(s)
   local old = slots[slot]
   local rankText = s and s.lower and s.sub or nil -- a lower rank row pins that rank
   if s and self.append == "with" and old then -- cast with: fires first on the same press
-    slots[slot] = ns.AddWith(old, { spellID = s.spellID, name = s.name, rankText = rankText })
+    slots[slot] = ns.AddWith(old, s.trinket and { slot = s.trinket } or { spellID = s.spellID, name = s.name, rankText = rankText })
   elseif s and self.append and old then -- append: spell goes to the end (AddStep keeps a slot that cannot grow)
     slots[slot] = ns.AddStep(old, { spellID = s.spellID, name = s.name, kind = ns.SpellKind(s.spellID), rankText = rankText })
   elseif s and (s.pet or s.petSpecial) then
