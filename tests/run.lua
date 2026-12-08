@@ -1067,6 +1067,10 @@ test("stop casting first", function()
   eq(core.MacroText({ slots = { shift = opt(sp("Earth Shock"), { stopCast = true }), normal = sp("Lightning Bolt") } }),
     T .. "/stopcasting [mod:shift,nomod:alt,nomod:ctrl]\n/cast [mod:shift] Earth Shock; Lightning Bolt")
 end)
+test("no clip with stop casting keeps the channel", function()
+  eq(core.MacroText({ slots = { normal = opt(sp("Drain Life"), { noclip = true, stopCast = true }) } }),
+    T .. "/stopcasting [nomod,nochanneling:Drain Life]\n/cast [nomod,nochanneling:Drain Life] Drain Life")
+end)
 test("stop casting on a sequence", function()
   local s = opt(core.AddStep(sp("A"), { spellID = 2, name = "B", kind = "harm" }), { stopCast = true })
   eq(core.MacroText({ slots = { normal = s } }), T .. "/stopcasting [nomod]\n/castsequence [nomod] reset=target/combat A, B")

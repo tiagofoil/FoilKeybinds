@@ -171,7 +171,9 @@ function ns.MacroText(setup, best, class)
     return cond
   end
   for _, id in ipairs(ns.SLOTS) do
-    if sl[id] and sl[id].stopCast then lines[#lines + 1] = "/stopcasting [" .. excl(id) .. "]" end
+    local s = sl[id]
+    -- with no clip, stopping must not cancel this slot's own channel
+    if s and s.stopCast then lines[#lines + 1] = "/stopcasting [" .. excl(id) .. (s.noclip and (",nochanneling:" .. s.name) or "") .. "]" end
   end
   for _, id in ipairs(ns.SLOTS) do
     local s = sl[id]

@@ -147,6 +147,23 @@ clickCheck(L.WITH_ADD) -- the dashed button keeps its label on a child
 local hasTrinket = false
 for _, t in ipairs(frames) do if rawget(t, "__text") == L.TRINKET_1 then hasTrinket = true end end
 assert(hasTrinket, "no Trinket 1 row in the cast with picker")
+-- A trinket in cast with has no spell: the board badge must not ask for a spell icon, and the keycap
+-- tooltip must not read its name.
+local spellIcon, noSpell = ns.SpellIcon, 0
+ns.SpellIcon = function(id, ...) if id == nil then noSpell = noSpell + 1 end return spellIcon(id, ...) end
+clickCheck(L.TRINKET_1)
+local w3 = G.FoilKeybindsDB.keys["3"].slots.normal.with
+assert(w3[#w3].slot == 13, "Trinket 1 not added")
+table.insert(w3, 1, table.remove(w3)) -- the board badge shows the first cast with entry
+clickKey("3") -- redraws the board (the stub window reads as hidden, so ns.Refresh skips)
+assert(noSpell == 0, "trinket drawn with a spell icon")
+ns.SpellIcon = spellIcon
+local hovered
+for _, t in ipairs(frames) do
+  local label = rawget(t, "label")
+  if label and rawget(label, "__text") == "3" and t.__scripts.OnEnter then t.__scripts.OnEnter(t); hovered = true end
+end
+assert(hovered, "key 3 has no tooltip")
 
 -- Missing package: a message, no error, tried again on the next open.
 G.C_AddOns.LoadAddOn = function() return false, "MISSING" end

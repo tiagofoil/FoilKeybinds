@@ -238,7 +238,7 @@ local function keyTooltip(b, key)
     if s then
       local _, name, known, spellID = ns.SlotView(s)
       GameTooltip:AddDoubleLine(L["SLOT_" .. id], name, 0.84, 0.69, 0.4, 1, 1, 1)
-      for _, w in ipairs(s.with or {}) do GameTooltip:AddDoubleLine(" ", "+ " .. w.name, 1, 1, 1, 0.7, 0.6, 0.8) end
+      for _, w in ipairs(s.with or {}) do GameTooltip:AddDoubleLine(" ", "+ " .. ns.WithLabel(w), 1, 1, 1, 0.7, 0.6, 0.8) end
       if not known then
         local lv = ns.FutureLevel(spellID)
         GameTooltip:AddLine(lv and L.NOT_KNOWN_LEVEL:format(lv) or L.NOT_KNOWN, 0.6, 0.6, 0.6)
@@ -326,7 +326,7 @@ refreshKeys = function()
     if second then b.big.stack.tex:SetTexture(ns.SpellIcon(second.spellID)) end
     local w = s and s.with and s.with[1]
     b.withF:SetShown(w ~= nil); b.withF.spellID = w and w.spellID
-    if w then b.withF.tex:SetTexture(ns.SpellIcon(w.spellID)) end
+    if w then b.withF.tex:SetTexture(ns.WithIcon(w)) end
     for _, d in ipairs(b.dots) do
       local used = setup and setup.slots[d.slot]
       if not used then d:SetVertexColor(T.line[1], T.line[2], T.line[3], 0.9)
@@ -706,7 +706,11 @@ local function drawColumn(c, setup)
   local spell = s ~= nil and (s.name or s.seq) ~= nil -- not items, not pet slots
   local n = 0
   for _, f in ipairs({ "noclip", "keepOn", "stopCast" }) do if s and s[f] then n = n + 1 end end
-  c.opt:SetShown(s ~= nil); c.opt:SetEnabled(spell)
+  c.opt:SetShown(s ~= nil); c.opt:SetEnabled(spell); c.opt:SetAlpha(spell and 1 or 0.35) -- greyed like the checks
+  -- A sequence has no Mouseover row and its steps start there: Options goes to the Start over footer.
+  c.opt:ClearAllPoints()
+  if seq then c.opt:SetPoint("TOPRIGHT", c.foot, "TOPRIGHT", -2, -28) else c.opt:SetPoint("TOPRIGHT", -8, -58) end
+  c.opt:SetFrameLevel(c.foot:GetFrameLevel() + 2)
   c.opt:SetText(n > 0 and L.OPTIONS_N:format(n) or L.OPTIONS)
   c.withAdd:ClearAllPoints(); c.withAdd:SetPoint("TOPLEFT", 8 + #with * 24, -34)
   local list = seq or (s and { s }) or {}
