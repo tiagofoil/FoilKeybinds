@@ -99,11 +99,15 @@ function ns.BestItems(owned, usable)
   return best
 end
 
+-- A spell pinned to a lower rank keeps the spellbook's rank text (localized, e.g. "Rank 1") in rankText;
+-- name stays plain (Repair, KeyOf, Known match on it). No rankText = highest known rank, upgrades on training.
+function ns.CastName(x) return x.rankText and (x.name .. "(" .. x.rankText .. ")") or x.name end
+
 -- New spell slot. Mouseover: kept from a replaced spell, on by default for harm/help when the slot was empty.
-function ns.NewSlot(spellID, name, kind, old)
+function ns.NewSlot(spellID, name, kind, old, rankText)
   local mo = kind == "harm" or kind == "help"
   if old and old.name then mo = old.mouseover or false end
-  return { spellID = spellID, name = name, kind = kind, mouseover = mo, with = old and ns.Copy(old.with) }
+  return { spellID = spellID, name = name, kind = kind, mouseover = mo, with = old and ns.Copy(old.with), rankText = rankText }
 end
 
 -- With an item (or a sequence) on the key, /use, /castsequence and /cast all run on one press,
@@ -127,7 +131,7 @@ local function seqLine(s, cond, compact)
   if reset.target then r[#r + 1] = "target" end
   if reset.combat then r[#r + 1] = "combat" end
   if reset.secs then r[#r + 1] = tostring(reset.secs) end
-  for i, x in ipairs(s.seq) do list[i] = x.name end
+  for i, x in ipairs(s.seq) do list[i] = ns.CastName(x) end
   local head = "/castsequence [" .. cond .. "]" .. (compact and "" or " ")
   if #r > 0 then head = head .. "reset=" .. table.concat(r, "/") .. " " end
   return head .. table.concat(list, compact and "," or ", ")
@@ -160,7 +164,7 @@ function ns.MacroText(setup, best, class)
         if not sl.ctrl then cond = cond:gsub(",nomod:ctrl", "") end
         if not sl.altshift then cond = cond:gsub(",nomod:shift", ""):gsub(",nomod:alt", "") end
       end
-      lines[#lines + 1] = "/cast [" .. cond .. "]" .. sp .. w.name
+      lines[#lines + 1] = "/cast [" .. cond .. "]" .. sp .. ns.CastName(w)
     end
   end
   for _, id in ipairs(ns.SLOTS) do
@@ -190,7 +194,7 @@ function ns.MacroText(setup, best, class)
         c = "[" .. (cond and cond .. "," or "") .. "@mouseover," .. s.kind .. ",nodead][" .. (cond or "") .. "]" .. sp
       elseif cond then c = "[" .. cond .. "]" .. sp
       else c = "" end
-      casts[#casts + 1] = c .. s.name
+      casts[#casts + 1] = c .. ns.CastName(s)
     end
   end
   for _, l in ipairs(pets) do lines[#lines + 1] = l end
@@ -251,9 +255,9 @@ end
 -- is the slot with the longest text (the one most worth changing; item slots never are).
 -- A sequence counts with its whole spell list.
 local function textLen(s)
-  if s.seq then local n = 0; for _, x in ipairs(s.seq) do n = n + #x.name + 2 end; return n end
-  local n = s.name and #s.name
-  for _, w in ipairs(s.with or {}) do n = (n or 0) + #w.name + 20 end -- "/cast [cond] " per extra
+  if s.seq then local n = 0; for _, x in ipairs(s.seq) do n = n + #ns.CastName(x) + 2 end; return n end
+  local n = s.name and #ns.CastName(s)
+  for _, w in ipairs(s.with or {}) do n = (n or 0) + #ns.CastName(w) + 20 end -- "/cast [cond] " per extra
   return n
 end
 function ns.FitMacro(setup, best, class, max)
@@ -483,7 +487,7 @@ function ns.Repair(keys, lookup, byName)
 end
 
 -- Sequence spell back to a plain slot (one spell left), mouseover off.
-function ns.Unseq(x) return { spellID = x.spellID, name = x.name, kind = x.kind, mouseover = false } end
+function ns.Unseq(x) return { spellID = x.spellID, name = x.name, kind = x.kind, mouseover = false, rankText = x.rankText } end
 
 -- Sequence edits. Each returns a new slot value and never changes its input (the caller keeps it for undo).
 -- entry = { spellID, name, kind }. A plain spell plus one entry becomes a sequence, reset on target and combat.
@@ -497,7 +501,7 @@ function ns.AddStep(s, entry)
   if s.seq then
     local new = ns.Copy(s); new.seq[#new.seq + 1] = ns.Copy(entry); return new
   end
-  return { seq = { { spellID = s.spellID, name = s.name, kind = s.kind }, ns.Copy(entry) }, reset = { target = true, combat = true },
+  return { seq = { { spellID = s.spellID, name = s.name, kind = s.kind, rankText = s.rankText }, ns.Copy(entry) }, reset = { target = true, combat = true },
     with = ns.Copy(s.with) }
 end
 -- Swaps step i with step i + delta (delta -1 = up, 1 = down) when both exist.

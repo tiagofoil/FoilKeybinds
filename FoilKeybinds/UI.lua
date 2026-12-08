@@ -823,6 +823,7 @@ function picker:Open(slot, append)
   end
   self.clear:SetShown(not append)
   for _, s in ipairs(ns.LearnedSpells()) do self.all[#self.all + 1] = s end
+  for _, s in ipairs(ns.LowerRanks()) do self.all[#self.all + 1] = s end -- shown only while searching
   self:AddFuture()
   self.search:SetText(""); self:Show(); self:Render()
 end
@@ -843,7 +844,7 @@ function picker:Render()
   local q = (self.search:GetText() or ""):lower()
   self.shown = {}
   for _, s in ipairs(self.all or {}) do
-    if q == "" or s.header or s.name:lower():find(q, 1, true) then self.shown[#self.shown + 1] = s end
+    if s.header or (q == "" and not s.lower) or (q ~= "" and s.name:lower():find(q, 1, true)) then self.shown[#self.shown + 1] = s end
   end
   for i, b in ipairs(self.rows) do
     local s = self.shown[self.offset + i]
@@ -866,16 +867,17 @@ end
 function picker:Choose(s)
   local slots, slot = setupOf(current).slots, self.slot
   local old = slots[slot]
+  local rankText = s and s.lower and s.sub or nil -- a lower rank row pins that rank
   if s and self.append == "with" and old then -- cast with: fires first on the same press
-    slots[slot] = ns.AddWith(old, { spellID = s.spellID, name = s.name })
+    slots[slot] = ns.AddWith(old, { spellID = s.spellID, name = s.name, rankText = rankText })
   elseif s and self.append and old then -- append: spell goes to the end (AddStep keeps a slot that cannot grow)
-    slots[slot] = ns.AddStep(old, { spellID = s.spellID, name = s.name, kind = ns.SpellKind(s.spellID) })
+    slots[slot] = ns.AddStep(old, { spellID = s.spellID, name = s.name, kind = ns.SpellKind(s.spellID), rankText = rankText })
   elseif s and (s.pet or s.petSpecial) then
     slots[slot] = { pet = s.pet, petSpecial = s.petSpecial }
   elseif s and s.item then
     slots[slot] = { item = s.item }
   elseif s then
-    slots[slot] = ns.NewSlot(s.spellID, s.name, ns.SpellKind(s.spellID), old)
+    slots[slot] = ns.NewSlot(s.spellID, s.name, ns.SpellKind(s.spellID), old, rankText)
   else
     slots[slot] = nil
   end

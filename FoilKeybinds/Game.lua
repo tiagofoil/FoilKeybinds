@@ -620,17 +620,17 @@ function ns.SlotView(s)
   if s.item then return ns.ItemIcon(s.item), ns.ItemLabel(s.item), true end
   local first = s.seq and s.seq[1] or s
   if not first.spellID then first.spellID = (spellOf(first.name)) end
-  local name = first.name
+  local name = ns.CastName(first)
   if s.seq then
     local l = {}
-    for i, x in ipairs(s.seq) do l[i] = x.name end
+    for i, x in ipairs(s.seq) do l[i] = ns.CastName(x) end
     name = table.concat(l, " > ")
   end
   return ns.SpellIcon(first.spellID), name, ns.IsKnownSlot(first), first.spellID, s.seq and #s.seq
 end
 
--- Learned, active (non passive, non future) spells from the player spellbook, sorted by name.
-function ns.LearnedSpells()
+-- Every rank of the learned, active (non passive, non future) spells, spellbook order.
+function ns.SpellbookList()
   local list, seen = {}, {}
   local function add(id, name)
     if not (id and name) or seen[id] then return end
@@ -660,7 +660,19 @@ function ns.LearnedSpells()
       end
     end
   end
-  return ns.DedupeSpells(list)
+  return list
+end
+-- Learned spells, one entry per name (highest rank), sorted by name.
+function ns.LearnedSpells() return ns.DedupeSpells(ns.SpellbookList()) end
+-- Ranks below the highest, for the picker (it pins them by rankText). Only entries with rank text.
+function ns.LowerRanks()
+  local top, out = {}, {}
+  for _, s in ipairs(ns.LearnedSpells()) do top[s.name] = s.spellID end
+  for _, s in ipairs(ns.SpellbookList()) do
+    if s.sub and top[s.name] ~= s.spellID then s.lower = true; out[#out + 1] = s end
+  end
+  table.sort(out, function(a, b) if a.name ~= b.name then return a.name < b.name end return (a.rank or 0) > (b.rank or 0) end)
+  return out
 end
 
 -- Future spells from What's Training (optional). [] when it is missing or not ready yet; then

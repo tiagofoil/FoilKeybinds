@@ -1032,6 +1032,21 @@ test("saved picks: dropped once when the version is old, kept after", function()
   eq(core.WizardPicks(w)[11629].BUTTON4, "1")
 end)
 
+test("pinned rank: cast, sequence, cast with; survives Repair and AddStep/RemoveStep", function()
+  local r1 = core.NewSlot(686, "Shadow Bolt", "harm", nil, "Rank 1")
+  r1.mouseover = false
+  eq(core.MacroText({ slots = { normal = r1 } }), T .. "/cast Shadow Bolt(Rank 1)")
+  local seq = core.AddStep(r1, { spellID = 2, name = "Immolate", kind = "harm" })
+  eq(core.MacroText({ slots = { normal = seq } }),
+    T .. "/castsequence [nomod] reset=target/combat Shadow Bolt(Rank 1), Immolate")
+  eq(core.MacroText({ slots = { normal = core.RemoveStep(seq, 2) } }), T .. "/cast Shadow Bolt(Rank 1)")
+  local w = core.AddWith(sp("Corruption"), { spellID = 3, name = "Blood Fury", rankText = "Racial" })
+  eq(core.MacroText({ slots = { shift = w } }), T .. "/cast [mod:shift,nomod:alt,nomod:ctrl] Blood Fury(Racial)\n/cast [mod:shift] Corruption")
+  local fixed = core.Repair({ R = { slots = { normal = r1 } } }, function() return "Shadow Bolt" end)
+  eq(fixed.R.slots.normal.rankText, "Rank 1")
+  eq(core.MacroText({ slots = { normal = sp("Shadow Bolt") } }), T .. "/cast Shadow Bolt") -- no pin: highest rank
+end)
+
 for _, t in ipairs(tests) do
   local ok, err = pcall(t[2])
   print((ok and "ok   " or "FAIL ") .. t[1] .. (ok and "" or ("\n     " .. tostring(err))))
