@@ -106,9 +106,13 @@ function ns.CastName(x) return x.rankText and (x.name .. "(" .. x.rankText .. ")
 -- New spell slot. Mouseover: kept from a replaced spell, on by default for harm/help when the slot was empty.
 function ns.NewSlot(spellID, name, kind, old, rankText)
   local mo = kind == "harm" or kind == "help"
+  local keep = old and old.name and old or {} -- options stay when a spell replaces a spell, like mouseover
   if old and old.name then mo = old.mouseover or false end
-  return { spellID = spellID, name = name, kind = kind, mouseover = mo, with = old and ns.Copy(old.with), rankText = rankText }
+  return { spellID = spellID, name = name, kind = kind, mouseover = mo, with = old and ns.Copy(old.with), rankText = rankText,
+    noclip = keep.noclip, keepOn = keep.keepOn, stopCast = keep.stopCast }
 end
+-- Cast with entry for an equipped trinket: { slot = 13 } or { slot = 14 } (/use 13), no name or spellID.
+function ns.IsTrinket(w) return w.slot ~= nil end
 
 -- With an item (or a sequence) on the key, /use, /castsequence and /cast all run on one press,
 -- so every clause gets a condition that excludes the other slots (and normal loses its bare fallback).
@@ -147,8 +151,10 @@ function ns.MacroText(setup, best, class)
   local function use(cat) local b = best[cat]; return b and ("item:" .. b.id) or ns.ITEM_DEFAULT[cat] end
   if setup.targetEnemy then lines[#lines + 1] = "/targetenemy [noharm][dead]" end
   if setup.petAttack then lines[#lines + 1] = "/petattack [harm,nodead]" end
+  if setup.startAttack then lines[#lines + 1] = "/startattack [harm,nodead]" end
+  -- No clip: a modifier pressed while channeling must not fall through to the bare normal clause.
   local hasItem = false
-  for _, s in pairs(setup.slots) do if s.item or s.pet or s.petSpecial or s.seq then hasItem = true end end
+  for _, s in pairs(setup.slots) do if s.item or s.pet or s.petSpecial or s.seq or s.noclip then hasItem = true end end
   local conds = hasItem and EXCL or COND
   local sl, sep, sp = setup.slots, "; ", " "
   if setup.compact then sep, sp = ";", "" end
@@ -156,15 +162,22 @@ function ns.MacroText(setup, best, class)
   -- fire on the same press. Exclusive conditions: the line must not fire on another modifier.
   -- ponytail: #showtooltip shows the first castable spell, so the bar icon may show the extra; a
   -- conditional #showtooltip copying the main clauses would fix it at the cost of macro length.
+  local function excl(id)
+    local cond = EXCL[id]
+    if setup.compact then
+      if not sl.ctrl then cond = cond:gsub(",nomod:ctrl", "") end
+      if not sl.altshift then cond = cond:gsub(",nomod:shift", ""):gsub(",nomod:alt", "") end
+    end
+    return cond
+  end
+  for _, id in ipairs(ns.SLOTS) do
+    if sl[id] and sl[id].stopCast then lines[#lines + 1] = "/stopcasting [" .. excl(id) .. "]" end
+  end
   for _, id in ipairs(ns.SLOTS) do
     local s = sl[id]
     for _, w in ipairs(s and s.with or {}) do
-      local cond = EXCL[id]
-      if setup.compact then
-        if not sl.ctrl then cond = cond:gsub(",nomod:ctrl", "") end
-        if not sl.altshift then cond = cond:gsub(",nomod:shift", ""):gsub(",nomod:alt", "") end
-      end
-      lines[#lines + 1] = "/cast [" .. cond .. "]" .. sp .. ns.CastName(w)
+      lines[#lines + 1] = ns.IsTrinket(w) and ("/use [" .. excl(id) .. "]" .. sp .. w.slot)
+        or ("/cast [" .. excl(id) .. "]" .. sp .. ns.CastName(w))
     end
   end
   for _, id in ipairs(ns.SLOTS) do
@@ -189,12 +202,13 @@ function ns.MacroText(setup, best, class)
       uses[#uses + 1] = "[" .. cond .. "]" .. sp .. use(s.item)
     elseif s and s.name then
       local mo = s.mouseover and (s.kind == "harm" or s.kind == "help")
+      local nc = s.noclip and (",nochanneling:" .. s.name) or "" -- noclip implies exclusive conds, so cond is set
       local c
       if mo then
-        c = "[" .. (cond and cond .. "," or "") .. "@mouseover," .. s.kind .. ",nodead][" .. (cond or "") .. "]" .. sp
-      elseif cond then c = "[" .. cond .. "]" .. sp
+        c = "[" .. (cond and cond .. "," or "") .. "@mouseover," .. s.kind .. ",nodead" .. nc .. "][" .. (cond or "") .. nc .. "]" .. sp
+      elseif cond then c = "[" .. cond .. nc .. "]" .. sp
       else c = "" end
-      casts[#casts + 1] = c .. ns.CastName(s)
+      casts[#casts + 1] = c .. (s.keepOn and "!" or "") .. ns.CastName(s)
     end
   end
   for _, l in ipairs(pets) do lines[#lines + 1] = l end
@@ -257,14 +271,14 @@ end
 local function textLen(s)
   if s.seq then local n = 0; for _, x in ipairs(s.seq) do n = n + #ns.CastName(x) + 2 end; return n end
   local n = s.name and #ns.CastName(s)
-  for _, w in ipairs(s.with or {}) do n = (n or 0) + #ns.CastName(w) + 20 end -- "/cast [cond] " per extra
+  for _, w in ipairs(s.with or {}) do n = (n or 0) + (ns.IsTrinket(w) and 22 or #ns.CastName(w) + 20) end -- "/cast [cond] " per extra
   return n
 end
 function ns.FitMacro(setup, best, class, max)
   max = max or ns.MAX
   local slots = {}
   for id, s in pairs(setup.slots) do slots[id] = ns.Copy(s) end
-  local copy = { slots = slots, targetEnemy = setup.targetEnemy, petAttack = setup.petAttack }
+  local copy = { slots = slots, targetEnemy = setup.targetEnemy, petAttack = setup.petAttack, startAttack = setup.startAttack }
   local trimmed, text = {}, ns.MacroText(copy, best, class)
   if #text > max then copy.compact = true; text = ns.MacroText(copy, best, class) end
   while #text > max do
@@ -442,6 +456,9 @@ function ns.FutureFrom(catalog, learned)
   return out
 end
 
+-- What a slot rebuilt from a sequence keeps from the slot it replaces: cast with and stop casting.
+local function carry(from, to) to.with, to.stopCast = from.with, from.stopCast; return to end
+
 -- keys = key -> setup; lookup(spellID) -> current name, false (spell is gone) or nil (not loaded
 -- yet: left as it is). byName(name) -> spellID or nil, fills slots stored without an ID (silent).
 -- Returns a repaired copy and a change list { key, slot, kind = "renamed"|"removed", old, new, pos },
@@ -470,7 +487,7 @@ function ns.Repair(keys, lookup, byName)
         local kept = {}
         for i, x in ipairs(s.seq) do if fix(key, id, x, i) then kept[#kept + 1] = x end end
         if #kept == 0 then setup.slots[id] = nil
-        elseif #kept == 1 then setup.slots[id] = ns.Unseq(kept[1]); setup.slots[id].with = s.with
+        elseif #kept == 1 then setup.slots[id] = carry(s, ns.Unseq(kept[1]))
         else s.seq = kept end
       elseif s and s.name and not fix(key, id, s) then
         setup.slots[id] = nil
@@ -478,7 +495,7 @@ function ns.Repair(keys, lookup, byName)
       local left = setup.slots and setup.slots[id]
       if left and left.with then -- cast with spells: renamed or dropped, the slot stays
         local kept = {}
-        for _, w in ipairs(left.with) do if fix(key, id, w) then kept[#kept + 1] = w end end
+        for _, w in ipairs(left.with) do if ns.IsTrinket(w) or fix(key, id, w) then kept[#kept + 1] = w end end
         left.with = #kept > 0 and kept or nil
       end
     end
@@ -502,7 +519,7 @@ function ns.AddStep(s, entry)
     local new = ns.Copy(s); new.seq[#new.seq + 1] = ns.Copy(entry); return new
   end
   return { seq = { { spellID = s.spellID, name = s.name, kind = s.kind, rankText = s.rankText }, ns.Copy(entry) }, reset = { target = true, combat = true },
-    with = ns.Copy(s.with) }
+    with = ns.Copy(s.with), stopCast = s.stopCast } -- no clip and keep on are plain-spell only
 end
 -- Swaps step i with step i + delta (delta -1 = up, 1 = down) when both exist.
 function ns.MoveStep(s, i, delta)
@@ -515,13 +532,12 @@ function ns.RemoveStep(s, i)
   local new = ns.Copy(s)
   table.remove(new.seq, i)
   if #new.seq > 1 then return new end
-  local plain = ns.Unseq(new.seq[1]); plain.with = new.with
-  return plain
+  return carry(new, ns.Unseq(new.seq[1]))
 end
 
 -- Cast with: spells that fire first on the same press (racials with no global cooldown), up to 2,
 -- on a plain spell or a sequence. entry = { spellID, name }.
-ns.MAXWITH = 2
+ns.MAXWITH = 3
 function ns.CanAddWith(s)
   return s ~= nil and (s.seq or s.name) ~= nil and #(s.with or {}) < ns.MAXWITH
 end
@@ -553,7 +569,7 @@ function ns.KnownSteps(setup, known)
     if s.seq then
       local kept = {}
       for _, x in ipairs(s.seq) do if known(x) then kept[#kept + 1] = x end end
-      if #kept == 1 then out.slots[id] = ns.Unseq(kept[1]); out.slots[id].with = s.with
+      if #kept == 1 then out.slots[id] = carry(s, ns.Unseq(kept[1]))
       elseif #kept > 1 then s.seq = kept end
     end
   end
