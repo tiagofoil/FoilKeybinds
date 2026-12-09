@@ -23,12 +23,20 @@ local function showTab(name)
   if name ~= "keys" and ns.CancelPreview then ns.CancelPreview() end -- leaving the Keys tab cancels a preview
   f.tab = name
   keysPane:SetShown(name == "keys"); ns.settingsPane:SetShown(name == "settings"); ns.guidePane:SetShown(name == "guide")
-  for n, b in pairs(tabs) do b:GetFontString():SetTextColor(unpack(n == name and T.brass or T.muted)) end
+  for n, b in pairs(tabs) do
+    b:GetFontString():SetTextColor(unpack(n == name and T.ink or T.muted)); b.under:SetShown(n == name)
+  end
   if name == "guide" and ns.ShowGuide then ns.ShowGuide() end -- loads the guide package on the first open
 end
 for i, t in ipairs({ { "keys", L.TAB_KEYS }, { "guide", L.TAB_GUIDE }, { "settings", L.SETTINGS } }) do
   local b = ns.Button(f, 90, 20, t[2])
   b:SetPoint("LEFT", f.title, "RIGHT", 18 + (i - 1) * 96, 0)
+  -- Flat tab: no box, a faint wash on hover, a bronze underline on the open one.
+  local clear = { 0, 0, 0, 0 }
+  b.look = { bg = clear, over = { 1, 1, 1, 0.05 }, down = { 0, 0, 0, 0.25 }, edge = clear, edgeOver = clear }
+  b:SetBackdropColor(unpack(clear)); b:SetBackdropBorderColor(unpack(clear))
+  b.under = b:CreateTexture(nil, "OVERLAY"); b.under:SetColorTexture(unpack(T.brass))
+  b.under:SetPoint("BOTTOMLEFT", 10, -3); b.under:SetPoint("BOTTOMRIGHT", -10, -3); b.under:SetHeight(2)
   b:SetScript("OnClick", function() showTab(t[1]) end)
   tabs[t[1]] = b
 end
