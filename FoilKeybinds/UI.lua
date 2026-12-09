@@ -585,7 +585,7 @@ for i, id in ipairs(ns.COLUMNS) do
   end)
   -- Options: a menu of checkboxes for the slot (no clip and keep on: plain spell only; stop casting: spell or sequence).
   c.opt = ns.Button(c, 78, 18, L.OPTIONS)
-  c.opt:SetPoint("TOPRIGHT", -8, -58)
+  c.opt:SetPoint("TOPLEFT", 8, -80)
   c.opt:SetScript("OnClick", function(self)
     local s = setupOf(current).slots[id]
     if not s then return end
@@ -709,12 +709,12 @@ local function drawColumn(c, setup)
   c.opt:SetShown(s ~= nil); c.opt:SetEnabled(spell); c.opt:SetAlpha(spell and 1 or 0.35) -- greyed like the checks
   -- A sequence has no Mouseover row and its steps start there: Options goes to the Start over footer.
   c.opt:ClearAllPoints()
-  if seq then c.opt:SetPoint("TOPRIGHT", c.foot, "TOPRIGHT", -2, -28) else c.opt:SetPoint("TOPRIGHT", -8, -58) end
+  if seq then c.opt:SetPoint("TOPRIGHT", c.foot, "TOPRIGHT", -2, -28) else c.opt:SetPoint("TOPLEFT", 8, -80) end -- own row under Mouseover
   c.opt:SetFrameLevel(c.foot:GetFrameLevel() + 2)
   c.opt:SetText(n > 0 and L.OPTIONS_N:format(n) or L.OPTIONS)
   c.withAdd:ClearAllPoints(); c.withAdd:SetPoint("TOPLEFT", 8 + #with * 24, -34)
   local list = seq or (s and { s }) or {}
-  local top = seq and -60 or -82
+  local top = seq and -60 or -104 -- plain spell: Mouseover row, then Options row
   for j, r in ipairs(c.steps) do
     local x = list[j]
     r:SetShown(x ~= nil)
