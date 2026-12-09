@@ -13,7 +13,7 @@ local T = {
   ink = hex("f2eee8"), muted = hex("9e978e"), fel = hex("7fd1a0"), void = hex("93a9c4"),
   blood = hex("e5675c"), brass = hex("dca77f"), keyTop = hex("29241f"), keyBot = hex("1c1915"),
   keyEdge = hex("070605"), well = hex("0d0b09"), code = hex("e9dcc9"),
-  moveTop = hex("1e2621"), moveBot = hex("161c18"),
+  moveTop = hex("1d1a17"), moveBot = hex("171411"), -- movement keys: flat and dim, not editable
 }
 ns.T = T
 ns.WHITE = "Interface\\Buttons\\WHITE8X8"

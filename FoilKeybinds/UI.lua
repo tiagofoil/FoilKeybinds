@@ -278,7 +278,7 @@ for _, k in ipairs(LAYOUT) do
   b.label:SetPoint("TOPLEFT", 8, -6); b.label:SetText(L["KEY_" .. key] or key)
   if k.move then
     keyFace(b, T.moveTop, T.moveBot)
-    b.label:SetTextColor(0.44, 0.6, 0.46)
+    b.label:SetTextColor(unpack(T.muted)); b.label:SetAlpha(0.6)
     -- Not editable; only the wizard hears the click (its bar says why the key is blocked).
     b:SetScript("OnClick", function() if pv and pv.wiz and pv.wiz.click then pv.wiz.click(key) end end)
   else
