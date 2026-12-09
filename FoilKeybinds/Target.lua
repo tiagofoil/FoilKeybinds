@@ -72,9 +72,10 @@ local function apply(name, key)
   end
   local db, t = FoilKeybindsDB, FoilKeybindsDB.target
   if not (t and t.key == key) then
-    if t and t.key then ns.SetBind(t.key, t.old or "") end
+    if t and t.key and t.old then ns.SetBind(t.key, t.old) end
     local old = GetBindingAction(key) or ""
-    t = { key = key, old = old == "MACRO " .. MACRO and "" or old }
+    -- Already Target FK: another character set it on shared bindings. old = nil: Turn off leaves the key alone.
+    t = { key = key, old = old ~= "MACRO " .. MACRO and old or nil }
     SetBindingMacro(key, MACRO)
     SaveBindings(GetCurrentBindingSet())
   end
@@ -103,7 +104,7 @@ function ns.TargetOff()
   local t = FoilKeybindsDB and FoilKeybindsDB.target
   if not t then return end
   if InCombatLockdown() then return ns.Say(L.IN_COMBAT) end
-  if t.key then ns.SetBind(t.key, t.old or "") end
+  if t.key and t.old then ns.SetBind(t.key, t.old) end
   local i = GetMacroIndexByName(MACRO)
   if i > 0 then DeleteMacro(i) end
   FoilKeybindsDB.target, pending = nil, nil
@@ -148,7 +149,13 @@ search:SetScript("OnEnterPressed", function(self)
   local text = strtrim(self:GetText() or "")
   self:ClearFocus()
   if text == "" then return end
-  local first = state.groups and state.groups[1] and state.groups[1].names[1]
+  local want, first = ns.Fold(text), nil
+  for _, g in ipairs(state.groups or {}) do
+    for _, name in ipairs(g.names) do
+      if ns.Fold(name) == want then return pick(name) end -- an exact name wins
+      first = first or name
+    end
+  end
   pick(first or text) -- no match: the typed name as is
 end)
 
@@ -177,7 +184,6 @@ cap.text:SetPoint("CENTER", 0, 20); cap.text:SetWidth(300)
 cap.sub = ns.Text(cap, "body", 13, T.muted); cap.sub:SetPoint("TOP", cap.text, "BOTTOM", 0, -10); cap.sub:SetWidth(300)
 local MODKEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true }
 cap:SetScript("OnKeyDown", function(self, key)
-  if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
   if MODKEYS[key] then return end
   if key == "ESCAPE" then state.capturing = nil; return draw() end
   local mods = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "")
@@ -232,7 +238,8 @@ function ns.TargetEvent(event, arg)
   elseif event == "UPDATE_MOUSEOVER_UNIT" then ns.TargetSeen("mouseover")
   elseif event == "PLAYER_REGEN_ENABLED" then if pending then apply(pending[1], pending[2]) end
   end
-  if event ~= "PLAYER_REGEN_ENABLED" and not state.capturing then redraw() end
+  -- Not while the cursor is on the window: a new nameplate would move the row about to be clicked.
+  if event ~= "PLAYER_REGEN_ENABLED" and not state.capturing and not win:IsMouseOver() then redraw() end
 end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "NAME_PLATE_UNIT_ADDED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PLAYER_REGEN_ENABLED", "QUEST_LOG_UPDATE" }) do

@@ -656,6 +656,21 @@ ns.TargetEvent("PLAYER_REGEN_ENABLED")
 assert(body():find("Young Wolf", 1, true), "pick not done after combat")
 click(L.TARGET_OFF_BTN)
 assert(not db.target and binds.F6 == "ACTIONBUTTON6" and not byName["Target FK"], "Turn off")
+-- Enter: an exact name wins over the first match ("Wolf" seen, "Timber Wolf" in quests).
+G.FoilKeybindsAccount.seen[52]["Wolf"] = true
+G.C_QuestLog.GetQuestObjectives = function() return { { type = "monster", finished = false, text = "Timber Wolf slain: 0/5" } } end
+ns.target.capturing = nil
+G.SlashCmdList.FOILKEYBINDS("alvo")
+local sbox
+for _, t in ipairs(frames) do if t.__scripts.OnEnterPressed and rawget(t, "hint") then sbox = t end end
+sbox:SetText("Wolf"); sbox.__scripts.OnTextChanged(sbox); sbox.__scripts.OnEnterPressed(sbox)
+assert(ns.target.capturing == "Wolf", "Enter did not take the exact name: " .. tostring(ns.target.capturing))
+ns.target.capturing = nil; sbox:SetText("")
+-- An alt on shared bindings: the key already holds Target FK; its Turn off leaves the key alone.
+binds.F7 = "MACRO Target FK"
+ns.SetTarget("Coyote", "F7"); ns.TargetOff()
+assert(binds.F7 == "MACRO Target FK", "Turn off on an alt unbound a key another character set")
+binds.F7 = nil
 ns.SetTarget("Coyote", "F5")
 local backup0 = db.backup; db.backup = nil
 ns.ResetAll()
