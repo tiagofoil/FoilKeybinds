@@ -1112,6 +1112,52 @@ test("over-limit macro with trinkets returns errSlot", function()
   eq(text, nil); assert(errSlot)
 end)
 
+-- Recommended macros (Macros tab): entry -> slot, copy text, placement checks.
+local RF = { slot = { spellID = 3045, name = "Rapid Fire", stopCast = true,
+  with = { { spellID = 20572, name = "Blood Fury", racial = true }, { spellID = 26297, name = "Berserking", racial = true } } } }
+local function look(id) return ({ [3045] = "Fogo Rapido", [26297] = "Frenesi", [20572] = "Furia" })[id], "other" end
+test("macro slot: options and racials", function()
+  local slot, missing = core.MacroSlot(RF, look, function(id) return id == 26297 end, function() end)
+  eq(slot.name, "Fogo Rapido"); eq(slot.stopCast, true); eq(#slot.with, 1); eq(slot.with[1].spellID, 26297)
+  eq(slot.with[1].name, "Frenesi"); eq(#missing, 0)
+end)
+test("macro slot: no racial known drops with", function()
+  local slot = core.MacroSlot(RF, look, function() return false end, function() end)
+  eq(slot.with, nil)
+end)
+test("macro slot: rank pin", function()
+  local e = { slot = { spellID = 8042, name = "Earth Shock", rank = true } }
+  eq(core.MacroSlot(e, function() return "Choque" , "harm" end, function() end, function() return "Rank 1" end).rankText, "Rank 1")
+  eq(core.MacroSlot(e, function() return "Choque", "harm" end, function() end, function() end).rankText, nil)
+end)
+test("macro slot: unknown name is missing", function()
+  local slot, missing = core.MacroSlot({ slot = { spellID = 5384, name = "Feign Death" } }, function() end, function() end, function() end)
+  eq(slot.name, "Feign Death"); eq(missing[1], 5384)
+end)
+test("copy text: names and ranks", function()
+  local names = { [982] = "Revive Pet", [136] = "Mend Pet" }
+  local function lk(id) return ({ [982] = "Reviver Ajudante", [136] = "Curar Ajudante" })[id] end
+  local text = "/cast [@pet,dead] {982}; {136:rank}"
+  eq(core.MacroCopyText(text, lk, function() return "Grau 1" end, names), "/cast [@pet,dead] Reviver Ajudante; Curar Ajudante(Grau 1)")
+  eq(core.MacroCopyText(text, lk, function() end, names), "/cast [@pet,dead] Reviver Ajudante; Curar Ajudante")
+  local t, missing = core.MacroCopyText(text, function() end, function() end, names)
+  eq(t, "/cast [@pet,dead] Revive Pet; Mend Pet"); eq(#missing, 2)
+end)
+test("place info: old slot, new flags, others", function()
+  local setup = { slots = { shift = sp("Heal") } }
+  local info = core.PlaceInfo(setup, "normal", { startAttack = true })
+  eq(info.old, nil); eq(info.newFlags[1], "startAttack"); eq(info.others, true)
+  info = core.PlaceInfo(setup, "shift", {})
+  eq(info.old.name, "Heal"); eq(#info.newFlags, 0); eq(info.others, false)
+  setup.startAttack = true
+  eq(#core.PlaceInfo(setup, "normal", { startAttack = true }).newFlags, 0)
+end)
+test("place macro sets slot and flags", function()
+  local setup = { slots = {} }
+  core.PlaceMacro(setup, "alt", sp("X"), { petAttack = true })
+  eq(setup.slots.alt.name, "X"); eq(setup.petAttack, true)
+end)
+
 for _, t in ipairs(tests) do
   local ok, err = pcall(t[2])
   print((ok and "ok   " or "FAIL ") .. t[1] .. (ok and "" or ("\n     " .. tostring(err))))

@@ -763,6 +763,57 @@ function ns.TemplateFor(class, groupID, bracket)
   return (spec.templates or {})[bracket] or (bracket == 1 and class.shared or nil)
 end
 
+-- Recommended macros (Macros tab, data in FoilKeybinds_Guides/Macros.lua).
+-- lookup(id) -> client name, kind (nil: not loaded); known(id) -> the player has the spell;
+-- subtext(id) -> the client's rank text ("Rank 1") or nil. Returns the slot and the IDs lookup could not name.
+function ns.MacroSlot(entry, lookup, known, subtext)
+  local e, missing = entry.slot, {}
+  local function named(id, english)
+    local name, kind = lookup(id)
+    if not name then missing[#missing + 1] = id end
+    return name or english, kind or "other"
+  end
+  local name, kind = named(e.spellID, e.name)
+  local slot = ns.NewSlot(e.spellID, name, kind, nil, e.rank and subtext(e.spellID) or nil)
+  slot.noclip, slot.keepOn, slot.stopCast = e.noclip, e.keepOn, e.stopCast
+  for _, w in ipairs(e.with or {}) do
+    if not w.racial or known(w.spellID) then -- racials: only the one this character has
+      slot.with = slot.with or {}
+      slot.with[#slot.with + 1] = { spellID = w.spellID, name = (named(w.spellID, w.name)) }
+    end
+  end
+  return slot, missing
+end
+
+-- Copy only text: {id} -> the client's name, {id:rank} -> Name(Rank) or Name with no rank text.
+-- An ID lookup cannot name uses names[id] (English) and is reported in missing.
+function ns.MacroCopyText(text, lookup, subtext, names)
+  local missing = {}
+  local out = text:gsub("{(%d+)(:?%a*)}", function(n, rank)
+    local id = tonumber(n)
+    local name = lookup(id)
+    if not name then missing[#missing + 1] = id; name = names and names[id] or n end
+    local r = rank == ":rank" and subtext(id)
+    return r and (name .. "(" .. r .. ")") or name
+  end)
+  return out, missing
+end
+
+-- What placing a slot in column would do: old = the slot there now, newFlags = key flags it turns on
+-- (sorted), others = another column of the key holds a slot (key flags change those too).
+function ns.PlaceInfo(setup, column, flags)
+  local info = { old = setup.slots[column], newFlags = {}, others = false }
+  for f, on in pairs(flags or {}) do if on and not setup[f] then info.newFlags[#info.newFlags + 1] = f end end
+  table.sort(info.newFlags)
+  for id in pairs(setup.slots) do if id ~= column then info.others = true end end
+  return info
+end
+
+function ns.PlaceMacro(setup, column, slot, flags)
+  setup.slots[column] = slot
+  for f, on in pairs(flags or {}) do if on then setup[f] = true end end
+end
+
 -- groups = what the talent API gave ({ groupID, displayName, orderIndex, spent }, nil when it answered
 -- nothing); class = FoilKeybindsGuides[CLASS]. Returns the specs the guide knows in the game's order:
 -- { groupID, name (game name, else the data's English one), spent }. No known group: the data's specs by
