@@ -996,4 +996,69 @@ function ns.BuildTemplate(template, map)
   return out
 end
 
+-- Target key (Target.lua): one key that targets a mob picked from quest, nearby and seen names.
+local function cut(text, word) -- removes the first plain occurrence of word; nil when it is not there
+  local i, j = text:find(word, 1, true)
+  if i then return text:sub(1, i - 1) .. text:sub(j + 1) end
+end
+-- fmt = the client's QUEST_MONSTERS_KILLED ("%s slain: %d/%d"). The words around %s must be in the text;
+-- the count and colons go, in either order ("Coyote slain: 3/10" or "3/10 Coyote slain").
+function ns.ObjectiveMob(text, fmt)
+  if type(text) ~= "string" or type(fmt) ~= "string" or not fmt:find("%s", 1, true) then return end
+  text = text:gsub("%d+%s*/%s*%d+", "")
+  for part in (fmt .. "%s"):gmatch("(.-)%%s") do
+    local word = part:gsub("%%d", ""):gsub("[/:]", ""):match("^%s*(.-)%s*$")
+    if word ~= "" then text = cut(text, word); if not text then return end end
+  end
+  local name = text:gsub(":", ""):match("^%s*(.-)%s*$")
+  return name ~= "" and name or nil
+end
+
+-- Lower case with the Latin accents folded (UTF-8 C3 xx), for the search box.
+local FOLD = {}
+for b, c in pairs({ [0x80] = "a", [0x81] = "a", [0x82] = "a", [0x83] = "a", [0x84] = "a", [0x87] = "c", [0x88] = "e",
+  [0x89] = "e", [0x8A] = "e", [0x8B] = "e", [0x8C] = "i", [0x8D] = "i", [0x8E] = "i", [0x8F] = "i", [0x91] = "n",
+  [0x92] = "o", [0x93] = "o", [0x94] = "o", [0x95] = "o", [0x96] = "o", [0x99] = "u", [0x9A] = "u", [0x9B] = "u", [0x9C] = "u" }) do
+  FOLD["\195" .. string.char(b)], FOLD["\195" .. string.char(b + 0x20)] = c, c
+end
+function ns.Fold(s) return (s:gsub("\195[\128-\191]", FOLD):lower()) end
+
+-- quest, near = name lists; seen = set. A name shows in its first group only; empty groups are left out.
+function ns.TargetGroups(quest, near, seen, query)
+  local q, shown, out = ns.Fold(query or ""), {}, {}
+  local seenList = {}
+  for name in pairs(seen or {}) do seenList[#seenList + 1] = name end
+  for _, g in ipairs({ { "quest", quest or {} }, { "near", near or {} }, { "seen", seenList } }) do
+    local names = {}
+    for _, name in ipairs(g[2]) do
+      if not shown[name] and ns.Fold(name):find(q, 1, true) then shown[name] = true; names[#names + 1] = name end
+    end
+    table.sort(names)
+    if #names > 0 then out[#out + 1] = { id = g[1], names = names } end
+  end
+  return out
+end
+
+function ns.TargetMacro(name) return "/cleartarget [dead]\n/targetexact " .. name end
+
+local MOVE = { W = true, A = true, S = true, D = true }
+-- The board's keys (and W A S D), with any modifier, belong to Apply: the target key may not take them.
+function ns.TargetKeyRefused(key)
+  local base = key:gsub("^%u+%-", ""):gsub("^%u+%-", ""):gsub("^%u+%-", "")
+  if MOVE[base] then return true end
+  for _, k in ipairs(ns.BOARD) do if k == base then return true end end
+end
+
+ns.SEEN_CAP = 300
+function ns.AddSeen(seen, mapID, name)
+  if type(name) ~= "string" or name == "" or not mapID then return false end
+  local map = seen[mapID] or {}
+  if map[name] then return true end
+  local n = 0
+  for _ in pairs(map) do n = n + 1 end
+  if n >= ns.SEEN_CAP then return false end
+  map[name] = true; seen[mapID] = map
+  return true
+end
+
 return ns
