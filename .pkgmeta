@@ -1,5 +1,9 @@
 package-as: FoilKeybinds
 
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 move-folders:
   FoilKeybinds/FoilKeybinds: FoilKeybinds
   FoilKeybinds/FoilKeybinds_Guides: FoilKeybinds_Guides
