@@ -6,11 +6,14 @@ local function hex(h, a)
   return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255, a or 1 }
 end
 local T = {
-  bg = hex("0f0b14"), panel = hex("1a1421"), panel2 = hex("241c2e"), line = hex("3a2f47"),
-  ink = hex("f0e9f6"), muted = hex("a99bb7"), fel = hex("93d35a"), void = hex("a77ce8"),
-  blood = hex("ef5d55"), brass = hex("d6b066"), keyTop = hex("2b2336"), keyBot = hex("1b1524"),
-  keyEdge = hex("08060b"), well = hex("0b0810"), code = hex("d5efbd"),
-  moveTop = hex("1e2a25"), moveBot = hex("151e1a"),
+  -- EllesmereUI (Forever) look: warm near-black surfaces, quiet lines, one bronze accent.
+  -- Each name keeps its job: brass = accent and selection, fel = on / ok / go, void = a spell
+  -- (second data color), blood = destructive or over the limit.
+  bg = hex("120f0c"), panel = hex("1a1714"), panel2 = hex("231f1b"), line = hex("38322b"),
+  ink = hex("f2eee8"), muted = hex("9e978e"), fel = hex("7fd1a0"), void = hex("93a9c4"),
+  blood = hex("e5675c"), brass = hex("dca77f"), keyTop = hex("29241f"), keyBot = hex("1c1915"),
+  keyEdge = hex("070605"), well = hex("0d0b09"), code = hex("e9dcc9"),
+  moveTop = hex("1e2621"), moveBot = hex("161c18"),
 }
 ns.T = T
 ns.WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -103,14 +106,14 @@ end
 function ns.Panel(name, parent, title)
   local p = CreateFrame("Frame", name, parent, "BackdropTemplate")
   ns.Skin(p, T.bg, T.line)
-  local wash = ns.Gradient(p, { T.void[1], T.void[2], T.void[3], 0.12 }, { T.bg[1], T.bg[2], T.bg[3], 0 })
+  local wash = ns.Gradient(p, { T.brass[1], T.brass[2], T.brass[3], 0.04 }, { T.bg[1], T.bg[2], T.bg[3], 0 })
   wash:SetPoint("TOPLEFT", 1, -1); wash:SetPoint("TOPRIGHT", -1, -1); wash:SetHeight(180)
   local bar = p:CreateTexture(nil, "BORDER"); bar:SetColorTexture(unpack(T.panel))
   bar:SetPoint("TOPLEFT", 1, -1); bar:SetPoint("TOPRIGHT", -1, -1); bar:SetHeight(26)
-  local rule = p:CreateTexture(nil, "BORDER", nil, 2); rule:SetColorTexture(T.brass[1], T.brass[2], T.brass[3], 0.35)
+  local rule = p:CreateTexture(nil, "BORDER", nil, 2); rule:SetColorTexture(unpack(T.line))
   rule:SetPoint("TOPLEFT", bar, "BOTTOMLEFT"); rule:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT"); rule:SetHeight(1)
   p.wash, p.bar, p.rule = wash, bar, rule -- the cheat sheet fades these with its background opacity
-  p.title = ns.Text(p, "display", 17, T.brass)
+  p.title = ns.Text(p, "display", 17, T.ink)
   p.title:SetPoint("LEFT", bar, "LEFT", 10, 0); p.title:SetText(title or "")
   local x = CreateFrame("Button", nil, p)
   x:SetSize(26, 26); x:SetPoint("TOPRIGHT", -1, -1)
@@ -139,16 +142,16 @@ function ns.Button(parent, w, h, text, accent)
   return b
 end
 
--- Small square check with a fel fill when on, label to the right; keeps CheckButton API (.text).
+-- Small square check with a bronze fill when on, label to the right; keeps CheckButton API (.text).
 function ns.Check(parent, text)
   local c = CreateFrame("CheckButton", nil, parent, "BackdropTemplate")
   c:SetSize(14, 14); ns.Skin(c, T.well, T.line)
-  local on = c:CreateTexture(nil, "ARTWORK"); on:SetColorTexture(unpack(T.fel))
+  local on = c:CreateTexture(nil, "ARTWORK"); on:SetColorTexture(unpack(T.brass))
   on:SetPoint("TOPLEFT", 3, -3); on:SetPoint("BOTTOMRIGHT", -3, 3); c:SetCheckedTexture(on)
   c.text = ns.Text(c, "body", 13, T.ink); c.text:SetPoint("LEFT", c, "RIGHT", 6, 0)
   c.text:SetText(text or "")
   c:SetHitRectInsets(0, -(c.text:GetStringWidth() + 8), -4, -4) -- label is clickable too
-  c:HookScript("OnEnter", function(s) s:SetBackdropBorderColor(unpack(T.brass)) end)
+  c:HookScript("OnEnter", function(s) s:SetBackdropBorderColor(unpack(T.muted)) end)
   c:HookScript("OnLeave", function(s) s:SetBackdropBorderColor(unpack(T.line)) end)
   c:SetScript("OnDisable", function(s) s:SetAlpha(0.35) end)
   c:SetScript("OnEnable", function(s) s:SetAlpha(1) end)
@@ -169,7 +172,7 @@ end
 -- 1px dark + brass frame around an icon texture, like the page's .ico.
 function ns.IconFrame(parent, sz)
   local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-  f:SetSize(sz, sz); ns.Skin(f, T.keyEdge, { T.brass[1], T.brass[2], T.brass[3], 0.55 })
+  f:SetSize(sz, sz); ns.Skin(f, T.keyEdge, T.line)
   f.tex = f:CreateTexture(nil, "ARTWORK"); f.tex:SetPoint("TOPLEFT", 1, -1); f.tex:SetPoint("BOTTOMRIGHT", -1, 1)
   f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- crop the baked-in icon border
   return f

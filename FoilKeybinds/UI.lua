@@ -784,7 +784,7 @@ function card:Refresh()
   local setup = pv and (pv.keys[current] or { slots = {} }) or setupOf(current)
   if not pv then before, beforeKey = ns.Copy(setup), current end
   local name = ns.MacroName(current)
-  self.label:SetText(L.KEY:format(L["KEY_" .. current] or current) .. "   |cffa99bb7" .. L.MACRO:format(name) .. "|r")
+  self.label:SetText(L.KEY:format(L["KEY_" .. current] or current) .. "   |cff9e978e" .. L.MACRO:format(name) .. "|r")
   local text, n = ns.FitMacro(setup, ns.best)
   self.count:SetText(n .. "/" .. ns.MAX)
   local full = math.min(n / ns.MAX, 1)
@@ -890,7 +890,7 @@ function picker:Render()
       if s.header then
         b.head:SetText(s.name)
       else
-        local extra = s.future and ("|cff93d35a" .. L.LEVEL:format(s.level) .. "|r") or s.sub and ("|cffa99bb7" .. s.sub .. "|r")
+        local extra = s.future and ("|cff7fd1a0" .. L.LEVEL:format(s.level) .. "|r") or s.sub and ("|cff9e978e" .. s.sub .. "|r")
         b.text:SetText(extra and (s.name .. "  " .. extra) or s.name)
         b.icon:SetTexture(s.trinket and ns.WithIcon({ slot = s.trinket }) or ns.IsPetSlot(s) and ns.PetIcon(s)
           or s.item and ns.ItemIcon(s.item) or ns.SpellIcon(s.spellID, s.icon))

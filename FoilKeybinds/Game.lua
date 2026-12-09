@@ -3,7 +3,7 @@ local _, ns = ...
 local L = ns.L
 local QUESTION = 134400 -- question mark icon; #showtooltip swaps it for the real spell
 
-function ns.Say(msg) print("|cff93d35aFoil Keybinds:|r " .. msg) end
+function ns.Say(msg) print("|cffdca77fFoil Keybinds:|r " .. msg) end
 -- Info lines (Apply summary, placements, item swaps) obey the chat setting; errors use ns.Say.
 function ns.Info(msg) if not ns.S or ns.S.chat then ns.Say(msg) end end
 
