@@ -31,9 +31,6 @@ save(shape(16, 16, lambda d, s: d.ellipse([s, s, 15 * s - 1, 15 * s - 1], fill=2
 # Pill for the switch track, 32x16, stretched to the switch size.
 save(shape(32, 16, lambda d, s: d.rounded_rectangle([0, 0, 32 * s - 1, 16 * s - 1], 8 * s, fill=255)), "Pill.tga")
 
-# Mouse body: a capsule, stretched to the mouse frame.
-save(shape(128, 256, lambda d, s: d.rounded_rectangle([0, 0, 128 * s - 1, 256 * s - 1], 60 * s, fill=255)), "Mouse.tga")
-
 
 # Dashed rounded outline, 32x32, 2 px line, radius 8. Edges are tiled in game (slice mode Tiled),
 # so the 16 px between the corners hold exactly two dashes of 4 px on, 4 px off.
@@ -50,3 +47,25 @@ def dash(d, s):
 
 save(shape(32, 32, dash), "Dash.tga")
 print("ok")
+
+
+# Mouse body (PNG, so top and bottom cannot flip): narrow round front, wide round palm, one smooth
+# outline. Half width by height: an ellipse arc that widens to the widest point at 50%, then a
+# superellipse curve to the bottom. Stretched to 150x300 in game.
+def mouse_body(d, s):
+    W, H = 128 * s, 256 * s
+    left, right = [], []
+    for i in range(201):
+        t = i / 200
+        if t < 0.5:
+            a = (0.5 - t) / 0.5
+            hw = (0.86 + 0.14 * (1 - a)) * (1 - a ** 2.6) ** (1 / 2.6)
+        else:
+            b = (t - 0.5) / 0.5
+            hw = (1 - b ** 3) ** (1 / 3)
+        y = t * (H - 1)
+        left.append((W / 2 - hw * (W / 2 - 1), y)); right.append((W / 2 + hw * (W / 2 - 1), y))
+    d.polygon(left + right[::-1], fill=255)
+img = Image.new("RGBA", (128, 256), (255, 255, 255, 0))
+img.putalpha(shape(128, 256, mouse_body))
+img.save(OUT + "MouseBody.png")

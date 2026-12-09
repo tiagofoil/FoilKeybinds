@@ -194,25 +194,34 @@ local LAYOUT = {
   { "Z", 1.25, 3 }, { "X", 2.25, 3 }, { "C", 3.25, 3 }, { "V", 4.25, 3 },
   { "SPACE", 2, 4, 4 },
   -- mouse buttons (left/right click stay with the game)
-  { "BUTTON3", 7.75, 0.6 }, { "BUTTON4", 6.6, 2.1 }, { "BUTTON5", 6.6, 3.1 },
+  { "BUTTON3", 563 / U, 40 / U }, { "BUTTON4", 6.2, 2 }, { "BUTTON5", 6.2, 3 },
 }
 ns.LAYOUT = LAYOUT -- the cheat sheet's mini keyboard uses the same places
--- Mouse: a real mouse shape. Left and right buttons stay with the game (grey, GAME, no click);
--- M3 sits on the wheel, M4 and M5 stick out on the left side as thumb buttons.
+-- Mouse: a gaming mouse seen from above, narrow at the front. Left and right buttons stay with the
+-- game (small dim label); M3 sits on the wheel. M4 and M5 stand outside the left side, each with a
+-- thin line to its thumb button on the flank. Body: board x 520 to 670, y 15 to 315.
 local mouse = CreateFrame("Frame", nil, board)
-mouse:SetSize(190, 4 * U); mouse:SetPoint("TOPLEFT", 6.85 * U, -0.2 * U)
+mouse:SetSize(150, 300); mouse:SetPoint("TOPLEFT", 520, -15)
 mouse:SetFrameLevel(board:GetFrameLevel())
 do
-  local line = ns.Shape(mouse, "Mouse", "BACKGROUND", -7); line:SetAllPoints(); line:SetVertexColor(unpack(T.line))
-  local body = ns.Shape(mouse, "Mouse", "BACKGROUND", -6); body:SetVertexColor(unpack(T.keyTop))
-  body:SetPoint("TOPLEFT", 2, -2); body:SetPoint("BOTTOMRIGHT", -2, 2)
+  local MEDIA = "Interface\\AddOns\\FoilKeybinds\\Media\\MouseBody.png"
+  local line = mouse:CreateTexture(nil, "BACKGROUND", nil, -7); line:SetTexture(MEDIA); line:SetAllPoints()
+  line:SetVertexColor(unpack(T.line))
+  local body = mouse:CreateTexture(nil, "BACKGROUND", nil, -6); body:SetTexture(MEDIA)
+  body:SetPoint("TOPLEFT", 2, -2); body:SetPoint("BOTTOMRIGHT", -2, 2); body:SetVertexColor(unpack(T.panel))
   local split = mouse:CreateTexture(nil, "BORDER"); split:SetColorTexture(unpack(T.line))
-  split:SetPoint("TOPLEFT", 8, -118); split:SetPoint("TOPRIGHT", -8, -118); split:SetHeight(2)
+  split:SetPoint("TOPLEFT", 10, -122); split:SetPoint("TOPRIGHT", -10, -122); split:SetHeight(1)
   local mid = mouse:CreateTexture(nil, "BORDER"); mid:SetColorTexture(unpack(T.line))
-  mid:SetPoint("TOP", 0, -2); mid:SetSize(2, 116)
-  for _, side in ipairs({ { "LEFT", 34 }, { "RIGHT", -34 } }) do
-    local g = ns.Text(mouse, "mono", 13, T.muted); g:SetPoint("CENTER", mouse, "TOP" .. side[1], side[2], -62)
-    g:SetText(L.GAME)
+  mid:SetPoint("TOP", 0, -4); mid:SetSize(1, 118)
+  for _, x in ipairs({ -38, 38 }) do
+    local g = ns.Text(mouse, "mono", 9, T.muted); g:SetPoint("CENTER", mouse, "TOP", x, -106)
+    g:SetText(L.GAME); g:SetAlpha(0.6)
+  end
+  for _, y in ipairs({ 157, 227 }) do -- thumb buttons on the flank, level with the M4 and M5 keys
+    local tb = mouse:CreateTexture(nil, "BORDER"); tb:SetColorTexture(1, 1, 1)
+    tb:SetSize(6, 32); tb:SetPoint("CENTER", mouse, "TOPLEFT", 1, -y); tb:SetVertexColor(unpack(T.line))
+    local lead = mouse:CreateTexture(nil, "BORDER"); lead:SetColorTexture(unpack(T.line))
+    lead:SetSize(18, 1); lead:SetPoint("RIGHT", tb, "LEFT", 0, 0)
   end
 end
 
