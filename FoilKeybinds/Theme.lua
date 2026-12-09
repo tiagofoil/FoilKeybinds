@@ -156,7 +156,7 @@ function ns.Button(parent, w, h, text, accent)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(w, h)
   ns.Skin(b, T.panel2, T.line)
-  local fs = ns.Text(b, "mono", 11, T.ink); fs:SetPoint("CENTER")
+  local fs = ns.Text(b, "bold", 12, T.ink); fs:SetPoint("CENTER") -- sans, measured no wider than the old mono 11
   b:SetFontString(fs)
   if text then b:SetText(text) end
   look(b, accent, accent == T.fel)
