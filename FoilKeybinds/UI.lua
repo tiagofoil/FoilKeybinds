@@ -32,9 +32,12 @@ local function showTab(name)
   if name == "guide" and ns.ShowGuide then ns.ShowGuide() end -- loads the guide package on the first open
   if name == "macros" and ns.ShowMacros then ns.ShowMacros() end
 end
+local prevTab
 for i, t in ipairs({ { "keys", L.TAB_KEYS }, { "guide", L.TAB_GUIDE }, { "macros", L.TAB_MACROS }, { "settings", L.SETTINGS } }) do
   local b = ns.Button(f, 90, 20, t[2])
-  b:SetPoint("LEFT", f.title, "RIGHT", 18 + (i - 1) * 96, 0)
+  b:SetWidth(b:GetFontString():GetStringWidth() + 28) -- fit the text: four tabs leave the banner its room
+  if i == 1 then b:SetPoint("LEFT", f.title, "RIGHT", 18, 0) else b:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) end
+  prevTab = b
   -- Flat tab: no box, a faint wash on hover, a bronze underline on the open one.
   local clear = { 0, 0, 0, 0 }
   b.look = { bg = clear, over = { 1, 1, 1, 0.05 }, down = { 0, 0, 0, 0.25 }, edge = clear, edgeOver = clear }
