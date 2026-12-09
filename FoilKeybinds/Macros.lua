@@ -37,7 +37,7 @@ pane:GetParent():HookScript("OnHide", function() wipe(state) end)
 pane.msg = ns.Text(pane, "body", 15, T.muted)
 pane.msg:SetPoint("CENTER", 0, 40); pane.msg:SetWidth(520)
 
--- Left: the list. ponytail: no scroll, 17 rows fit; add a scroll frame if a class gets more.
+-- Left: the list. ponytail: no scroll, 18 rows fit (Priest has 18); add a scroll frame if a class gets more.
 local left = CreateFrame("Frame", nil, pane)
 left:SetPoint("TOPLEFT", 12, -10); left:SetPoint("BOTTOMLEFT", 12, 12); left:SetWidth(320)
 ns.RoundSkin(left, T.panel, T.line)
@@ -47,9 +47,9 @@ local draw
 local rows = {}
 local function row(i)
   if rows[i] then return rows[i] end
-  local b = ns.Button(left, 292, 34)
-  b:SetPoint("TOPLEFT", 14, -50 - (i - 1) * 38)
-  b.icon = ns.IconFrame(b, 24); b.icon:SetPoint("LEFT", 6, 0)
+  local b = ns.Button(left, 292, 31)
+  b:SetPoint("TOPLEFT", 14, -48 - (i - 1) * 34)
+  b.icon = ns.IconFrame(b, 22); b.icon:SetPoint("LEFT", 6, 0)
   local fs = b:GetFontString(); fs:ClearAllPoints(); fs:SetPoint("LEFT", b.icon, "RIGHT", 8, 0); fs:SetPoint("RIGHT", -64, 0)
   fs:SetJustifyH("LEFT"); fs:SetWordWrap(false)
   b.kind = ns.Chip(b, "mono", 9); b.kind:SetPoint("RIGHT", -8, 0)

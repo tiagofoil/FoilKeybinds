@@ -1158,6 +1158,62 @@ test("place macro sets slot and flags", function()
   eq(setup.slots.alt.name, "X"); eq(setup.petAttack, true)
 end)
 
+-- Macro data test (FoilKeybinds_Guides/Macros.lua): entry shape, and every spell ID is a trainer spell of the
+-- class (fixture), a talent the class guide marks (T in the guide file), a GENERAL spell, or on RACIAL_PET
+-- (racials and pet abilities, not in the trainer data).
+local RACIAL_PET = {
+  [20572] = true, -- Blood Fury (Orc racial)
+  [20554] = true, -- Berserking (Troll racial, the Forever ID)
+  [1259799] = true, -- Elune's Light (Night Elf racial, Forever)
+  [16827] = true, -- Claw (Hunter pet, rank 1)
+  [2649] = true, -- Growl (Hunter pet, rank 1)
+}
+test("macro data: shape and spell IDs", function()
+  local toc = assert(io.open("FoilKeybinds_Guides/FoilKeybinds_Guides.toc")):read("*a")
+  assert(toc:find("Macros.lua", 1, true), "Macros.lua not in the guide TOC")
+  FoilKeybindsGuides, FoilKeybindsMacros = nil, nil
+  for file in toc:gmatch("([%w_]+%.lua)") do assert(loadfile("FoilKeybinds_Guides/" .. file))("FoilKeybinds_Guides", {}) end
+  assert(FoilKeybindsMacros, "no FoilKeybindsMacros")
+  local function talents(t, set) -- every { spellID, talent = true } anywhere in a class guide
+    if t.talent and t.spellID then set[t.spellID] = true end
+    for _, v in pairs(t) do if type(v) == "table" then talents(v, set) end end
+    return set
+  end
+  local fixture, p = dofile("tests/trainer_fixture.lua"), {}
+  for CLASS, list in pairs(FoilKeybindsMacros) do
+    local fx = assert(fixture[CLASS], "unknown class " .. CLASS)
+    local tal = talents(FoilKeybindsGuides[CLASS] or {}, {})
+    local function ok(id) return fx.levels[id] or fx.granted[id] or tal[id] or GENERAL[id] or RACIAL_PET[id] end
+    for i, e in ipairs(list) do
+      local where = CLASS .. " " .. i .. " (" .. tostring(e.name and e.name.en) .. ")"
+      local function bad(what) p[#p + 1] = where .. ": " .. what end
+      for _, f in ipairs({ "name", "why" }) do
+        if not (e[f] and (e[f].en or "") ~= "" and (e[f].ptBR or "") ~= "") then bad("no " .. f .. " en/ptBR") end
+      end
+      if (e.source or "") == "" then bad("no source") end
+      if (e.slot ~= nil) == (e.text ~= nil) then bad("needs exactly one of slot or text") end
+      if e.slot then
+        for _, s in ipairs({ e.slot, unpack(e.slot.with or {}) }) do
+          if not ok(s.spellID) then bad(tostring(s.spellID) .. " is not a class, general, racial or pet spell") end
+          if (s.name or "") == "" then bad(tostring(s.spellID) .. " has no English name") end
+        end
+        local slot = core.MacroSlot(e, function() end, function() return true end, function() end)
+        if not slot.name then bad("MacroSlot built no slot") end
+      end
+      if e.text then
+        for n in e.text:gmatch("{(%d+)") do
+          local id = tonumber(n)
+          if not ok(id) then bad(n .. " is not a class, general, racial or pet spell") end
+          if not (e.names and e.names[id]) then bad(n .. " has no English name in names") end
+        end
+        local t = core.MacroCopyText(e.text, function() end, function() end, e.names)
+        if t:find("{", 1, true) then bad("placeholder left in the copy text") end
+      end
+    end
+  end
+  assert(#p == 0, "\n" .. table.concat(p, "\n"))
+end)
+
 for _, t in ipairs(tests) do
   local ok, err = pcall(t[2])
   print((ok and "ok   " or "FAIL ") .. t[1] .. (ok and "" or ("\n     " .. tostring(err))))

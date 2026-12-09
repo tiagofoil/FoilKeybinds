@@ -16,3 +16,4 @@ Mage.lua
 Rogue.lua
 Shaman.lua
 Warrior.lua
+Macros.lua
