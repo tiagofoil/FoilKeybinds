@@ -126,19 +126,45 @@ function ns.Panel(name, parent, title)
   return p
 end
 
--- Flat button with hover and pressed states. accent = border/text color when idle (eg T.fel).
+-- Flat button with hover and pressed states. Three looks, picked by accent:
+--   none     = quiet: line border, light text.
+--   T.fel    = main action: filled green, dark text (Apply, OK, Save, Use, Next).
+--   T.blood  = destructive, quiet: red text, plain border, red only on hover (bars, columns).
+-- b:SetFill(color) makes any button filled (the popup uses it so a Delete confirm stays the loudest).
+-- Hover and press read the button's own colors, so a look survives the mouse.
+local function paint(b, state)
+  local p = b.look
+  b:SetBackdropColor(unpack(state == "down" and p.down or state == "over" and p.over or p.bg))
+  b:SetBackdropBorderColor(unpack(state == "idle" and p.edge or p.edgeOver))
+end
+local function look(b, accent, filled)
+  local c = accent
+  if filled then
+    b.look = { bg = { c[1], c[2], c[3], 0.85 }, over = { c[1], c[2], c[3], 1 }, down = { c[1] * 0.8, c[2] * 0.8, c[3] * 0.8, 1 },
+      edge = c, edgeOver = T.ink }
+    b:GetFontString():SetTextColor(unpack(T.bg))
+  elseif c then
+    b.look = { bg = T.panel2, over = { c[1], c[2], c[3], 0.15 }, down = T.well, edge = T.line, edgeOver = c }
+    b:GetFontString():SetTextColor(unpack(c))
+  else
+    b.look = { bg = T.panel2, over = T.keyTop, down = T.well, edge = T.line, edgeOver = T.brass }
+    b:GetFontString():SetTextColor(unpack(T.ink))
+  end
+  paint(b, b:IsMouseOver() and "over" or "idle")
+end
 function ns.Button(parent, w, h, text, accent)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(w, h)
-  ns.Skin(b, T.panel2, accent and { accent[1], accent[2], accent[3], 0.7 } or T.line)
-  local fs = ns.Text(b, "mono", 11, accent or T.ink); fs:SetPoint("CENTER")
+  ns.Skin(b, T.panel2, T.line)
+  local fs = ns.Text(b, "mono", 11, T.ink); fs:SetPoint("CENTER")
   b:SetFontString(fs)
   if text then b:SetText(text) end
-  local idle = accent and { accent[1], accent[2], accent[3], 0.7 } or T.line
-  b:HookScript("OnEnter", function(s) s:SetBackdropBorderColor(unpack(T.brass)); s:SetBackdropColor(unpack(T.keyTop)) end)
-  b:HookScript("OnLeave", function(s) s:SetBackdropBorderColor(unpack(idle)); s:SetBackdropColor(unpack(T.panel2)) end)
-  b:HookScript("OnMouseDown", function(s) s:SetBackdropColor(unpack(T.well)) end)
-  b:HookScript("OnMouseUp", function(s) s:SetBackdropColor(unpack(s:IsMouseOver() and T.keyTop or T.panel2)) end)
+  look(b, accent, accent == T.fel)
+  function b:SetFill(color) look(self, color, true) end
+  b:HookScript("OnEnter", function(s) paint(s, "over") end)
+  b:HookScript("OnLeave", function(s) paint(s, "idle") end)
+  b:HookScript("OnMouseDown", function(s) paint(s, "down") end)
+  b:HookScript("OnMouseUp", function(s) paint(s, s:IsMouseOver() and "over" or "idle") end)
   return b
 end
 
@@ -266,6 +292,7 @@ function ns.Popup(title, text, buttons, combat, edit)
     local b = dlg.cache[id]
     if not b then
       b = ns.Button(dlg, 90, 24, spec[1], spec[3])
+      if spec[3] == T.blood then b:SetFill(T.blood) end -- the confirm of a destructive popup stays loud
       b:SetWidth(math.max(90, b:GetFontString():GetStringWidth() + 24))
       dlg.cache[id] = b
     end
