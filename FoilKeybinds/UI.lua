@@ -780,6 +780,13 @@ preview.warn = ns.Text(preview, "body", 12, T.blood)
 preview.warn:SetPoint("BOTTOMLEFT", 14, 10); preview.warn:SetPoint("RIGHT", -14, 0); preview.warn:SetJustifyH("LEFT")
 card.show:SetScript("OnClick", function() preview:SetShown(not preview:IsShown()); card:Refresh() end)
 
+-- Empty state: with no key picked, the column area says what to do instead of staying blank.
+local emptyHint = CreateFrame("Frame", nil, keysPane)
+emptyHint:SetSize(520, 80); emptyHint:SetPoint("TOP", keysPane, "TOP", 0, -470)
+emptyHint.title = ns.Text(emptyHint, "display", 20, T.ink); emptyHint.title:SetPoint("TOP"); emptyHint.title:SetText(L.EMPTY_TITLE)
+emptyHint.text = ns.Text(emptyHint, "body", 14, T.muted); emptyHint.text:SetPoint("TOP", emptyHint.title, "BOTTOM", 0, -8)
+emptyHint.text:SetWidth(520); emptyHint.text:SetJustifyH("CENTER"); emptyHint.text:SetText(L.EMPTY_TEXT)
+
 function card:Refresh()
   ns.ResetLearned()
   refreshKeys()
@@ -791,6 +798,7 @@ function card:Refresh()
   self.hint:SetText(current and not on and L.DRAG_HINT:format(ns.MacroName(current)) or "")
   for _, w in ipairs({ self.count, self.meter, self.target, self.pet, self.start, self.show, self.clear, self.legend, self.swapTip }) do w:SetShown(current ~= nil) end
   for _, c in pairs(cols) do c:SetShown(current ~= nil) end
+  emptyHint:SetShown(current == nil and not pv)
   if not current then
     self.label:SetText(L.PICK_KEY)
     preview:Hide()
