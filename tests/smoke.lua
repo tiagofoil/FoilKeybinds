@@ -602,6 +602,65 @@ startPlace(); ns.OpenWindow("settings"); ns.OpenWindow("keys")
 menuRows = nil; clickKey("5")
 assert(menuRows == nil, "the pick did not end when the tab changed")
 ns.Popup = Popup
+-- Target key: groups (quest, near, seen), key capture, board key refused, bound key asks, combat waits,
+-- Turn off and Reset all give the old binding back.
+local binds = {}
+local MacroIndex0 = G.GetMacroIndexByName
+G.GetMacroIndexByName = function(n) return byName[n] or 0 end
+G.GetBindingAction = function(k) return binds[k] or "" end
+G.SetBinding = function(k, v) binds[k] = v end
+G.SetBindingMacro = function(k, m) binds[k] = "MACRO " .. m end
+G.DeleteMacro = function(i) macros[i] = nil; for n, j in pairs(byName) do if j == i then byName[n] = nil end end end
+G.GetBindingName = function(a) return a end
+G.UnitExists = function() return true end
+G.UnitIsPlayer = function() return false end
+G.UnitCanAttack = function() return true end
+local unitNames = { nameplate1 = "Murloc Raider", mouseover = "Young Wolf" }
+local UnitName0 = G.UnitName
+G.UnitName = function(u) return unitNames[u] or UnitName0(u) end
+G.C_Map = { GetBestMapForUnit = function() return 52 end }
+G.C_NamePlate = { GetNamePlates = function() return { { namePlateUnitToken = "nameplate1" } } end }
+G.QUEST_MONSTERS_KILLED = "%s slain: %d/%d"
+G.C_QuestLog = { GetNumQuestLogEntries = function() return 2 end,
+  GetInfo = function(i) return i == 1 and { isHeader = true } or { questID = 7 } end,
+  GetQuestObjectives = function() return { { type = "monster", finished = false, text = "Coyote slain: 2/10" },
+    { type = "item", finished = false, text = "Bandana: 1/5" } } end }
+ns.TargetEvent("UPDATE_MOUSEOVER_UNIT")
+assert(G.FoilKeybindsAccount.seen[52]["Young Wolf"], "mouseover mob not learned")
+G.SlashCmdList.FOILKEYBINDS("alvo")
+local tg = ns.target.groups
+assert(tg[1].id == "quest" and tg[1].names[1] == "Coyote" and tg[2].names[1] == "Murloc Raider"
+  and tg[3].names[1] == "Young Wolf", "target groups")
+click("Coyote")
+assert(ns.target.capturing == "Coyote", "no key step")
+ns.TargetKey("G")
+assert(not db.target and ns.target.capturing == "Coyote", "board key taken, or the key step ended")
+ns.TargetKey("F5")
+local function body() return macros[byName["Target FK"] or 0] or "" end
+assert(db.target and db.target.key == "F5" and binds.F5 == "MACRO Target FK" and body():find("/targetexact Coyote", 1, true), "target key not set")
+click("Murloc Raider") -- a key is set: the same key, the new mob
+assert(binds.F5 == "MACRO Target FK" and body():find("Murloc Raider", 1, true), "mob not switched")
+binds.F6 = "ACTIONBUTTON6"
+local tpop
+local Popup0 = ns.Popup
+ns.Popup = function(_, _, buttons) tpop = buttons end
+click(L.TARGET_CHANGE_KEY); ns.TargetKey("F6")
+assert(tpop and binds.F6 == "ACTIONBUTTON6", "a bound key did not ask first")
+tpop[1][2]()
+assert(binds.F6 == "MACRO Target FK" and (binds.F5 or "") == "", "key change did not give F5 back")
+G.InCombatLockdown = function() return true end
+click("Young Wolf")
+assert(body():find("Murloc Raider", 1, true), "macro changed in combat")
+G.InCombatLockdown = function() return false end
+ns.TargetEvent("PLAYER_REGEN_ENABLED")
+assert(body():find("Young Wolf", 1, true), "pick not done after combat")
+click(L.TARGET_OFF_BTN)
+assert(not db.target and binds.F6 == "ACTIONBUTTON6" and not byName["Target FK"], "Turn off")
+ns.SetTarget("Coyote", "F5")
+local backup0 = db.backup; db.backup = nil
+ns.ResetAll()
+assert(not db.target and (binds.F5 or "") == "" and not byName["Target FK"], "Reset all kept the target key")
+db.backup = backup0; ns.Popup = Popup0; G.UnitName = UnitName0; G.GetMacroIndexByName = MacroIndex0
 db.keys, db.guide, db.applied, db.wizard, db.copyUndo, db.copyUndoGuide, db.copyUndoLive, db.saved = ns.Copy(live), nil, {}, nil, nil, nil, nil, nil
 db.backup, ns.guide.hint = backup0, nil
 print("smoke ok")

@@ -305,6 +305,7 @@ local function setBind(k, v)
   elseif v:find("^MACRO ") then SetBindingMacro(k, v:sub(7))
   else SetBinding(k, v) end
 end
+ns.SetBind = setBind
 
 -- quiet: the preview had nothing to show; snapshots still follow the card, a pending Copy stays undoable.
 local function run(p, quiet)
@@ -537,8 +538,9 @@ end
 -- Reset all: bindings, bar slots and macros go back to how they were before Apply. Key setups stay.
 function ns.ResetAll()
   if InCombatLockdown() then return ns.Say(L.IN_COMBAT) end
+  local hadTarget = ns.TargetOff and ns.TargetOff() -- the target key goes too, switch or not (Target.lua)
   local b = FoilKeybindsDB.backup
-  if not b then return ns.Say(L.NOTHING_TO_RESET) end
+  if not b then return ns.Say(hadTarget and L.TARGET_REMOVED or L.NOTHING_TO_RESET) end
   local manage = ns.Manages() -- OFF: macros only, bars and keybinds stay as they are
   if manage then for key, action in pairs(b.binds) do setBind(key, action) end end
   for name, body in pairs(b.macros) do -- bodies first: slot restore below may pick up these macros
