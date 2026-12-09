@@ -21,6 +21,7 @@ local function load()
   end
   return FoilKeybindsGuides ~= nil
 end
+ns.LoadGuides = load -- the Macros tab reads the same package
 
 pane.msg = ns.Text(pane, "body", 15, T.muted)
 pane.msg:SetPoint("CENTER", 0, 40); pane.msg:SetWidth(520)

@@ -15,6 +15,7 @@ Core.lua
 Game.lua
 UI.lua
 Guide.lua
+Macros.lua
 Wizard.lua
 Cheat.lua
 Settings.lua

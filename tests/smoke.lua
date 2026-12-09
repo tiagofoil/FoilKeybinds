@@ -536,6 +536,56 @@ k3.IsMouseOver = nil
 assert(db.keys["3"] and db.keys["3"].slots.normal.name == "Holy Light" and not db.keys["2"], "key drag did not swap")
 ns.UndoStep()
 assert(db.keys["2"].slots.normal.name == "Holy Light" and not db.keys["3"], "undo did not swap back")
+-- Macros tab: a ready macro goes on a key column (menu, popups, Undo); a copy only one opens the copy box.
+names[686], names[688] = "SHADOW BOLT", "SUMMON IMP"
+G.FoilKeybindsMacros = { WARLOCK = {
+  { name = { en = "Test ready", ptBR = "Teste" }, why = { en = "Why", ptBR = "Por que" }, source = "Test",
+    slot = { spellID = 686, name = "Shadow Bolt", stopCast = true }, key = { startAttack = true } },
+  { name = { en = "Test copy", ptBR = "Copia" }, why = { en = "Why", ptBR = "Por que" }, source = "Test",
+    text = "/cast [@pet,dead] {688}", names = { [688] = "Summon Imp" } },
+} }
+db.keys = {}
+ns.OpenWindow("macros")
+assert(ns.macros.pick == 1, "first macro not picked")
+local copied
+local CopyBox = ns.CopyBox
+ns.CopyBox = function(_, text) copied = text end
+click("Test copy"); click(L.MACROS_COPY_BTN)
+assert(copied == "/cast [@pet,dead] SUMMON IMP", "copy text: " .. tostring(copied))
+ns.CopyBox = CopyBox
+ns.CopyBox(L.COPY_TITLE, copied) -- the real box builds
+local menuRows
+G.MenuUtil.CreateContextMenu = function(owner, gen)
+  menuRows = {}
+  local root = setmetatable({}, { __index = function(_, k)
+    return function(_, label, fn) if k == "CreateButton" then menuRows[label] = fn end; return stub(k) end
+  end })
+  gen(owner, root)
+end
+local popped
+local Popup = ns.Popup
+ns.Popup = function(title, text, buttons) popped = { title = title, text = text, buttons = buttons } end
+local function startPlace() ns.OpenWindow("macros"); click("Test ready"); click(L.MACROS_PLACE); popped = nil end
+startPlace(); clickKey("3")
+menuRows[L.PLACE_EMPTY:format(L.SLOT_normal)]()
+local n = db.keys["3"] and db.keys["3"].slots.normal
+assert(not popped and n and n.name == "SHADOW BOLT" and n.stopCast and db.keys["3"].startAttack, "macro not placed on the empty key")
+startPlace(); clickKey("3")
+menuRows[L.PLACE_FULL:format(L.SLOT_normal, "SHADOW BOLT")]()
+assert(popped and popped.title == L.PLACE_TITLE, "no replace popup")
+db.keys["4"] = { slots = { shift = { spellID = 2, name = "Heal", kind = "help" } } }
+startPlace(); clickKey("4")
+menuRows[L.PLACE_EMPTY:format(L.SLOT_normal)]()
+assert(popped and popped.title == L.PLACE_FLAG_TITLE, "no key flag popup")
+assert(not db.keys["4"].slots.normal, "placed before the answer")
+popped.buttons[1][2]()
+assert(db.keys["4"].slots.normal and db.keys["4"].startAttack, "not placed after the answer")
+ns.UndoStep()
+assert(not db.keys["4"].slots.normal and not db.keys["4"].startAttack, "Undo did not take the macro back")
+startPlace(); ns.OpenWindow("settings"); ns.OpenWindow("keys")
+menuRows = nil; clickKey("5")
+assert(menuRows == nil, "the pick did not end when the tab changed")
+ns.Popup = Popup
 db.keys, db.guide, db.applied, db.wizard, db.copyUndo, db.copyUndoGuide, db.copyUndoLive, db.saved = ns.Copy(live), nil, {}, nil, nil, nil, nil, nil
 db.backup, ns.guide.hint = backup0, nil
 print("smoke ok")

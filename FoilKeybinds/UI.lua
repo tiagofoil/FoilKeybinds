@@ -18,17 +18,21 @@ ns.settingsPane = CreateFrame("Frame", nil, f) -- Settings.lua builds the page i
 ns.settingsPane:SetPoint("TOPLEFT", 0, -28); ns.settingsPane:SetPoint("BOTTOMRIGHT"); ns.settingsPane:Hide()
 ns.guidePane = CreateFrame("Frame", nil, f) -- Guide.lua builds the tab in it
 ns.guidePane:SetPoint("TOPLEFT", 0, -28); ns.guidePane:SetPoint("BOTTOMRIGHT"); ns.guidePane:Hide()
+ns.macrosPane = CreateFrame("Frame", nil, f) -- Macros.lua builds the tab in it
+ns.macrosPane:SetPoint("TOPLEFT", 0, -28); ns.macrosPane:SetPoint("BOTTOMRIGHT"); ns.macrosPane:Hide()
 local tabs = {}
 local function showTab(name)
-  if name ~= "keys" and ns.CancelPreview then ns.CancelPreview() end -- leaving the Keys tab cancels a preview
+  if name ~= "keys" and ns.CancelPreview then ns.CancelPreview(); ns.StopPlace() end -- leaving the Keys tab cancels a preview or a pick
   f.tab = name
   keysPane:SetShown(name == "keys"); ns.settingsPane:SetShown(name == "settings"); ns.guidePane:SetShown(name == "guide")
+  ns.macrosPane:SetShown(name == "macros")
   for n, b in pairs(tabs) do
     b:GetFontString():SetTextColor(unpack(n == name and T.ink or T.muted)); b.under:SetShown(n == name)
   end
   if name == "guide" and ns.ShowGuide then ns.ShowGuide() end -- loads the guide package on the first open
+  if name == "macros" and ns.ShowMacros then ns.ShowMacros() end
 end
-for i, t in ipairs({ { "keys", L.TAB_KEYS }, { "guide", L.TAB_GUIDE }, { "settings", L.SETTINGS } }) do
+for i, t in ipairs({ { "keys", L.TAB_KEYS }, { "guide", L.TAB_GUIDE }, { "macros", L.TAB_MACROS }, { "settings", L.SETTINGS } }) do
   local b = ns.Button(f, 90, 20, t[2])
   b:SetPoint("LEFT", f.title, "RIGHT", 18 + (i - 1) * 96, 0)
   -- Flat tab: no box, a faint wash on hover, a bronze underline on the open one.
@@ -41,7 +45,7 @@ for i, t in ipairs({ { "keys", L.TAB_KEYS }, { "guide", L.TAB_GUIDE }, { "settin
   tabs[t[1]] = b
 end
 showTab("keys")
--- Opens the window on a tab (keys, guide or settings).
+-- Opens the window on a tab (keys, guide, macros or settings).
 function ns.OpenWindow(tab) f:Show(); showTab(tab) end
 
 local applyBtn = ns.Button(keysPane, 140, 26, L.APPLY, T.fel)
@@ -117,6 +121,7 @@ end
 -- Template preview (pv, see ns.StartPreview): the board draws pv.keys instead of the live keys.
 -- Drawing reads through viewKeys, never setupOf, so a preview creates no live key.
 local pv
+local placing -- a recommended macro waiting for a key click (ns.StartPlace)
 local function viewKeys() return pv and pv.keys or FoilKeybindsDB.keys end
 
 -- Runs after every card change: trims mouseover into saved data, or reverts the change
@@ -147,6 +152,7 @@ end
 
 -- A seconds box with focus commits on focus loss, so it must lose focus while current is still its key.
 local function selectKey(key)
+  if placing then return placing.menu(key) end
   if pv then -- preview is read-only; the wizard takes a key click as its pick
     if pv.wiz and pv.wiz.click then pv.wiz.click(key) end
     return
@@ -1002,12 +1008,62 @@ function ns.CancelPreview()
   card:Refresh()
 end
 function ns.InPreview() return pv ~= nil end
-banner.cancel:SetScript("OnClick", ns.CancelPreview)
+banner.cancel:SetScript("OnClick", function() if placing then ns.StopPlace() else ns.CancelPreview() end end)
 -- "Use this layout" (the banner, and the wizard's last page).
 function ns.UsePreview()
   if pv and pv.use(pv.keys) ~= false then ns.CancelPreview() end
 end
 banner.use:SetScript("OnClick", ns.UsePreview)
+
+-- Put a recommended macro on a key (Macros tab): the banner asks for a key, the key click opens a menu of
+-- its columns, a filled column or a key flag that reaches other columns asks first (ns.Popup), then the
+-- slot goes in like any edit (commit: 255 check, Undo). slot = ns.MacroSlot output, names already the client's.
+local function slotName(s) return s.name or s.item or (s.seq and s.seq[1] and s.seq[1].name) or "?" end
+function ns.StopPlace()
+  if not placing then return end
+  placing = nil
+  banner:Hide(); banner.use:Show()
+end
+function ns.StartPlace(entry, slot)
+  showTab("keys")
+  local flags = entry.key or {}
+  local function put(key, col)
+    ns.StopPlace()
+    selectKey(key) -- current = key; card:Refresh keeps "before" for Undo
+    local setup = setupOf(key)
+    local was, wasFlags = setup.slots[col], {}
+    for f in pairs(flags) do wasFlags[f] = setup[f] or false end
+    ns.PlaceMacro(setup, col, ns.Copy(slot), flags)
+    commit(function()
+      setup.slots[col] = was
+      for f, v in pairs(wasFlags) do setup[f] = v or nil end
+    end, col)
+  end
+  local function ask(key, col)
+    local setup, keyName = setupOf(key), L["KEY_" .. key] or key
+    local info = ns.PlaceInfo(setup, col, flags)
+    local lines = {}
+    if info.old then lines[1] = L.PLACE_REPLACE:format(slotName(info.old), slot.name, keyName, L["SLOT_" .. col]) end
+    if info.others then
+      for _, f in ipairs(info.newFlags) do lines[#lines + 1] = L.PLACE_FLAG:format(L[ns.MACRO_FLAG_LABEL[f]], keyName) end
+    end
+    if #lines == 0 then return put(key, col) end
+    ns.Popup(info.old and L.PLACE_TITLE or L.PLACE_FLAG_TITLE, table.concat(lines, "\n\n"),
+      { { L.PLACE_OK, function() put(key, col) end, T.fel }, CANCEL_BTN })
+  end
+  placing = { menu = function(key)
+    local slots = (FoilKeybindsDB.keys[key] or { slots = {} }).slots
+    MenuUtil.CreateContextMenu(keyButtons[key], function(_, root)
+      for _, col in ipairs(ns.COLUMNS) do
+        local s = slots[col]
+        root:CreateButton(s and L.PLACE_FULL:format(L["SLOT_" .. col], slotName(s)) or L.PLACE_EMPTY:format(L["SLOT_" .. col]),
+          function() ask(key, col) end)
+      end
+    end)
+  end }
+  banner.text:SetText(L.PLACE_BANNER:format(slot.name))
+  banner.use:Hide(); banner:Show()
+end
 
 -- While shown: spells learned redraw the window, loaded spell data updates the icons of that spell,
 -- talent changes redraw the Guide tab ("yours" follows the points).
@@ -1019,7 +1075,7 @@ f:SetScript("OnShow", function(self)
 end)
 f:SetScript("OnHide", function(self)
   for _, e in ipairs(LIVE) do self:UnregisterEvent(e) end
-  ns.CancelPreview() -- closing the window cancels a preview
+  ns.CancelPreview(); ns.StopPlace() -- closing the window cancels a preview or a pick
 end)
 local function loaded(id)
   for _, b in pairs(keyButtons) do
@@ -1034,6 +1090,7 @@ local function loaded(id)
     if b:IsShown() and b.spell and b.spell.spellID == id then b.icon:SetTexture(ns.SpellIcon(id, b.spell.icon)) end
   end
   if ns.GuideSpellLoaded then ns.GuideSpellLoaded(id) end
+  if ns.MacrosSpellLoaded then ns.MacrosSpellLoaded(id) end
 end
 function ns.Refresh()
   if f:IsShown() then card:Refresh() end
