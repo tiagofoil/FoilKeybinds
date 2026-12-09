@@ -204,7 +204,7 @@ function ns.IconFrame(parent, sz)
   return f
 end
 
--- Labeled slider: label left, value text right (fmt(v)), flat track with a fel fill and a brass thumb.
+-- Labeled slider: label left, value text right (fmt(v)), flat track with a bronze fill and thumb.
 -- Values snap to r = { min, max, step }. f:Set(v) moves it without calling f.onChange (no write back).
 function ns.Slider(parent, w, label, r, fmt)
   local f = CreateFrame("Frame", nil, parent)
@@ -217,7 +217,7 @@ function ns.Slider(parent, w, label, r, fmt)
   s:SetOrientation("HORIZONTAL"); s:SetMinMaxValues(r[1], r[2]); s:SetValueStep(r[3]); s:SetObeyStepOnDrag(true)
   local thumb = s:CreateTexture(nil, "OVERLAY"); thumb:SetColorTexture(unpack(T.brass)); thumb:SetSize(8, 16)
   s:SetThumbTexture(thumb)
-  local fill = s:CreateTexture(nil, "ARTWORK"); fill:SetColorTexture(T.fel[1], T.fel[2], T.fel[3], 0.45)
+  local fill = s:CreateTexture(nil, "ARTWORK"); fill:SetColorTexture(T.brass[1], T.brass[2], T.brass[3], 0.55)
   fill:SetPoint("TOPLEFT", 1, -1); fill:SetPoint("BOTTOMLEFT", 1, 1); fill:SetPoint("RIGHT", thumb, "CENTER")
   s:SetHitRectInsets(0, 0, -6, -6)
   s:EnableMouseWheel(true)

@@ -356,7 +356,7 @@ end
 card = CreateFrame("Frame", nil, keysPane)
 ns.keyCard = card -- the wizard dims it (Wizard.lua)
 card:SetPoint("TOPLEFT", view, "TOPRIGHT", 12, 0); card:SetPoint("BOTTOMRIGHT", keysPane, "TOPRIGHT", -12, -338)
-ns.RoundSkin(card, T.panel, { T.void[1], T.void[2], T.void[3], 0.45 })
+ns.RoundSkin(card, T.panel, T.line)
 card.label = ns.Text(card, "bold", 15)
 card.label:SetPoint("TOPLEFT", 14, -12); card.label:SetPoint("RIGHT", -80, 0); card.label:SetJustifyH("LEFT"); card.label:SetWordWrap(false)
 card.count = ns.Text(card, "mono", 11, T.muted)
