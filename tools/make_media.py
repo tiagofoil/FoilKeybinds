@@ -51,7 +51,7 @@ print("ok")
 
 # Mouse body (PNG, so top and bottom cannot flip): narrow round front, wide round palm, one smooth
 # outline. Half width by height: an ellipse arc that widens to the widest point at 50%, then a
-# superellipse curve to the bottom. Stretched to 150x300 in game.
+# superellipse curve to the bottom. Stretched to 195x318 in game.
 def mouse_body(d, s):
     W, H = 128 * s, 256 * s
     left, right = [], []
