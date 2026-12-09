@@ -10,13 +10,24 @@ ns.MACRO_FLAG_LABEL = FLAGS
 
 local function known(id) return IsPlayerSpell and IsPlayerSpell(id) or IsSpellKnown and IsSpellKnown(id) or false end
 local function subtext(id)
-  local r = C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(id)
+  local r = C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(id) or GetSpellSubtext and GetSpellSubtext(id)
   return r ~= "" and r or nil
 end
 -- The entry with the client's names: slot (ready) or text (copy only), and the IDs not loaded yet.
+-- A rank pin whose spell data is not in yet counts as missing too: else it would quietly cast the top rank.
 function ns.MacroResolve(e)
-  if e.slot then return ns.MacroSlot(e, ns.SpellLookup, known, subtext) end
-  return ns.MacroCopyText(e.text, ns.SpellLookup, subtext, e.names)
+  local made, missing
+  if e.slot then made, missing = ns.MacroSlot(e, ns.SpellLookup, known, subtext)
+  else made, missing = ns.MacroCopyText(e.text, ns.SpellLookup, subtext, e.names) end
+  local ranks = {}
+  if e.slot and e.slot.rank then ranks[1] = e.slot.spellID end
+  for n in (e.text or ""):gmatch("{(%d+):rank}") do ranks[#ranks + 1] = tonumber(n) end
+  for _, id in ipairs(ranks) do
+    if not subtext(id) and C_Spell and C_Spell.IsSpellDataCached and not C_Spell.IsSpellDataCached(id) then
+      missing[#missing + 1] = id
+    end
+  end
+  return made, missing
 end
 -- Asks the client for the spells it has not loaded; true when one is still on the way.
 function ns.MacroWaiting(missing)

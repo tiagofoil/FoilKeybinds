@@ -582,6 +582,22 @@ popped.buttons[1][2]()
 assert(db.keys["4"].slots.normal and db.keys["4"].startAttack, "not placed after the answer")
 ns.UndoStep()
 assert(not db.keys["4"].slots.normal and not db.keys["4"].startAttack, "Undo did not take the macro back")
+-- A stale question: asked in one pick, answered after a new pick started, places nothing.
+startPlace(); clickKey("3")
+menuRows[L.PLACE_FULL:format(L.SLOT_normal, "SHADOW BOLT")]()
+local stale = popped
+startPlace()
+db.keys["3"].slots.normal.name = "KEEP"
+stale.buttons[1][2]()
+assert(db.keys["3"].slots.normal.name == "KEEP", "a stale popup placed the macro")
+-- A rank pin with no rank text and spell data not in yet waits instead of using the top rank.
+G.FoilKeybindsMacros.WARLOCK[3] = { name = { en = "Test rank", ptBR = "Grau" }, why = { en = "Why", ptBR = "Por que" },
+  source = "Test", text = "/cast {686:rank}", names = { [686] = "Shadow Bolt" } }
+G.C_Spell.IsSpellDataCached = function() return false end
+copied = nil; ns.CopyBox = function(_, text) copied = text end
+ns.OpenWindow("macros"); click("Test rank"); click(L.MACROS_COPY_BTN)
+assert(copied == nil, "copied a rank macro before its rank text loaded")
+G.C_Spell.IsSpellDataCached = nil; ns.CopyBox = CopyBox
 startPlace(); ns.OpenWindow("settings"); ns.OpenWindow("keys")
 menuRows = nil; clickKey("5")
 assert(menuRows == nil, "the pick did not end when the tab changed")

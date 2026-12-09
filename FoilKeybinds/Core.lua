@@ -782,6 +782,8 @@ function ns.MacroSlot(entry, lookup, known, subtext)
       slot.with[#slot.with + 1] = { spellID = w.spellID, name = (named(w.spellID, w.name)) }
     end
   end
+  -- Spells cast first (with) and /petattack go to the target: the main spell must too, not to a mouseover.
+  if slot.with or (entry.key and entry.key.petAttack) then slot.mouseover = false end
   return slot, missing
 end
 

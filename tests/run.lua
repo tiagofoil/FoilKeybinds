@@ -1121,6 +1121,13 @@ test("macro slot: options and racials", function()
   eq(slot.name, "Fogo Rapido"); eq(slot.stopCast, true); eq(#slot.with, 1); eq(slot.with[1].spellID, 26297)
   eq(slot.with[1].name, "Frenesi"); eq(#missing, 0)
 end)
+test("macro slot: with and pet attack keep the main spell on the target", function()
+  local harm = function() return "Golpe", "harm" end
+  local e = { slot = { spellID = 1752, name = "Sinister Strike", with = { { spellID = 14251, name = "Riposte" } } } }
+  eq(core.MacroSlot(e, harm, function() return true end, function() end).mouseover, false)
+  eq(core.MacroSlot({ slot = { spellID = 5676, name = "Searing Pain" }, key = { petAttack = true } }, harm, function() end, function() end).mouseover, false)
+  eq(core.MacroSlot({ slot = { spellID = 686, name = "Shadow Bolt" } }, harm, function() end, function() end).mouseover, true)
+end)
 test("macro slot: no racial known drops with", function()
   local slot = core.MacroSlot(RF, look, function() return false end, function() end)
   eq(slot.with, nil)

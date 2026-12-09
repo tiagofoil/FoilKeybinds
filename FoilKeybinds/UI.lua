@@ -498,6 +498,7 @@ end
 function ns.SwapKeys(a, b)
   local keys = FoilKeybindsDB.keys
   if pv or a == b or not (keys[a] or keys[b]) then return end
+  ns.StopPlace() -- a drag is an edit of its own, not the key for a pending macro
   keys[a], keys[b] = keys[b], keys[a]
   history[#history + 1] = { swap = { a, b } }
   if #history > MAXHIST then table.remove(history, 1) end
@@ -1021,11 +1022,17 @@ banner.use:SetScript("OnClick", ns.UsePreview)
 -- Put a recommended macro on a key (Macros tab): the banner asks for a key, the key click opens a menu of
 -- its columns, a filled column or a key flag that reaches other columns asks first (ns.Popup), then the
 -- slot goes in like any edit (commit: 255 check, Undo). slot = ns.MacroSlot output, names already the client's.
-local function slotName(s) return s.name or s.item or (s.seq and s.seq[1] and s.seq[1].name) or "?" end
+local function slotName(s)
+  if s.item then return ((L["ITEM_" .. s.item] or s.item):gsub(" %(.*", "")) end
+  if s.pet then return L["PET_" .. s.pet:upper()] or s.pet end
+  if s.petSpecial then return L.PET_SPECIAL end
+  return s.name or (s.seq and s.seq[1] and s.seq[1].name) or "?"
+end
 function ns.StopPlace()
   if not placing then return end
   placing = nil
   banner:Hide(); banner.use:Show()
+  if FoilKeybindsPopup then FoilKeybindsPopup:Hide() end -- an unanswered replace question belongs to this pick
 end
 function ns.StartPlace(entry, slot)
   showTab("keys")
@@ -1051,8 +1058,9 @@ function ns.StartPlace(entry, slot)
       for _, f in ipairs(info.newFlags) do lines[#lines + 1] = L.PLACE_FLAG:format(L[ns.MACRO_FLAG_LABEL[f]], keyName) end
     end
     if #lines == 0 then return put(key, col) end
+    local pick = placing -- the answer counts only while this pick is still the open one
     ns.Popup(info.old and L.PLACE_TITLE or L.PLACE_FLAG_TITLE, table.concat(lines, "\n\n"),
-      { { L.PLACE_OK, function() put(key, col) end, T.fel }, CANCEL_BTN })
+      { { L.PLACE_OK, function() if placing == pick and not pv then put(key, col) end end, T.fel }, CANCEL_BTN })
   end
   placing = { menu = function(key)
     local slots = (FoilKeybindsDB.keys[key] or { slots = {} }).slots
