@@ -1001,9 +1001,10 @@ local function cut(text, word) -- removes the first plain occurrence of word; ni
   local i, j = text:find(word, 1, true)
   if i then return text:sub(1, i - 1) .. text:sub(j + 1) end
 end
--- fmt = the client's QUEST_MONSTERS_KILLED ("%s slain: %d/%d"). The words around %s must be in the text;
+-- fmt = the client's QUEST_MONSTERS_KILLED ("%s slain: %d/%d", or "%2$d/%3$d %1$s slain" on WoW Forever). The words around %s must be in the text;
 -- the count and colons go, in either order ("Coyote slain: 3/10" or "3/10 Coyote slain").
 function ns.ObjectiveMob(text, fmt)
+  if type(fmt) == "string" then fmt = fmt:gsub("%%%d+%$", "%%") end -- "%2$d/%3$d %1$s slain" -> "%d/%d %s slain"
   if type(text) ~= "string" or type(fmt) ~= "string" or not fmt:find("%s", 1, true) then return end
   text = text:gsub("%d+%s*/%s*%d+", "")
   for part in (fmt .. "%s"):gmatch("(.-)%%s") do
