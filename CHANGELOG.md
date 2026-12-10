@@ -1,3 +1,8 @@
+# Foil Keybinds 1.3.1
+
+## Fixes
+- Target key: your quest kill targets now show in the picker ("Your quests"). On WoW Forever the game writes these objectives in a different order, and the addon did not read them.
+
 # Foil Keybinds 1.3.0
 
 ## New: target key
