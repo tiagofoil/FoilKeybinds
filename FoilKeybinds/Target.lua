@@ -1,7 +1,7 @@
--- Target key: one key that targets a mob the player picks (macro "Target FK": /targetexact <name>).
+-- Target key: one key that targets the mobs the player picks (macro "Target FK": /targetexact per name, in order).
 -- The picker lists quest kill objectives, hostile nameplates now, and names seen on this map before
 -- (FoilKeybindsAccount.seen, learned from nameplates, target and mouseover). State: FoilKeybindsDB.target =
--- { name, key, old } (old = the key's action before; it goes back on a key change, Turn off or Reset all).
+-- { names, key, old } (old = the key's action before; it goes back on a key change, Turn off or Reset all).
 -- Outside the "Bars & keybinds" switch: the player picks the key by hand. No Apply step.
 local _, ns = ...
 local L, T = ns.L, ns.T
@@ -9,9 +9,18 @@ local MACRO = "Target FK"
 local ICON = 134400
 local MAXROWS = 14
 
-local state = {} -- groups (last drawn), capturing (the name waiting for a key)
+local state = {} -- groups (last drawn), capturing (the names waiting for a key), msg
 ns.target = state
-local pending -- { name, key } picked in combat, done when combat ends
+local pending -- { names, key } picked in combat, done when combat ends
+
+-- The saved target, with a one-name save (name) read as a list.
+local function cur()
+  local t = FoilKeybindsDB and FoilKeybindsDB.target
+  if t and not t.names then t.names, t.name = { t.name }, nil end
+  return t
+end
+local function copy(list) local out = {} for i, v in ipairs(list) do out[i] = v end return out end
+local function joined(names) return #names > 0 and table.concat(names, ", ") or "-" end
 
 -- A unit name the addon may keep: a plain string (12.x can hand out secret values).
 local function clean(v)
@@ -60,10 +69,11 @@ end
 -- Writes the macro and moves the binding. Returns false when the macro could not be made (nothing changed).
 local draw, win
 local function redraw() if win:IsShown() then draw() end end
-local function apply(name, key)
-  if InCombatLockdown() then pending = { name, key }; ns.Say(L.TARGET_AFTER_COMBAT); return end
+local function apply(names, key)
+  names = copy(names)
+  if InCombatLockdown() then pending = { names, key }; ns.Say(L.TARGET_AFTER_COMBAT); return end
   pending = nil
-  local body, i = ns.TargetMacro(name), GetMacroIndexByName(MACRO)
+  local body, i = ns.TargetMacro(names), GetMacroIndexByName(MACRO)
   if i > 0 then EditMacro(i, MACRO, ICON, body)
   else
     local _, nChar = GetNumMacros()
@@ -71,7 +81,7 @@ local function apply(name, key)
     local ok, idx = pcall(CreateMacro, MACRO, ICON, body, true)
     if not ok or not idx or idx == 0 then ns.Say(L.CREATE_FAILED:format(MACRO, tostring(idx))); return false end
   end
-  local db, t = FoilKeybindsDB, FoilKeybindsDB.target
+  local db, t = FoilKeybindsDB, cur()
   if not (t and t.key == key) then
     if t and t.key and t.old then ns.SetBind(t.key, t.old) end
     local old = GetBindingAction(key) or ""
@@ -80,24 +90,24 @@ local function apply(name, key)
     SetBindingMacro(key, MACRO)
     SaveBindings(GetCurrentBindingSet())
   end
-  t.name = name
+  t.names = names
   db.target = t
-  ns.Info(L.TARGET_SET:format(key, name))
+  ns.Info(L.TARGET_SET:format(key, joined(names)))
   redraw()
 end
 ns.SetTarget = apply
 
 -- A key from the capture: board keys are refused, a key bound to something else asks first.
-local function choose(name, key)
+local function choose(names, key)
   if ns.TargetKeyRefused(key) then state.msg = L.TARGET_REFUSED:format(key); return draw() end -- still waiting
   state.capturing, state.msg = nil, nil
-  local t, now = FoilKeybindsDB.target, GetBindingAction(key) or ""
+  local t, now = cur(), GetBindingAction(key) or ""
   if now ~= "" and now ~= "MACRO " .. MACRO and not (t and t.key == key) then
     draw()
     return ns.Popup(L.TARGET_ASK_TITLE, L.TARGET_ASK:format(key, GetBindingName and GetBindingName(now) or now),
-      { { L.TARGET_USE, function() apply(name, key) end, T.fel }, { CANCEL or "Cancel" } })
+      { { L.TARGET_USE, function() apply(names, key) end, T.fel }, { CANCEL or "Cancel" } })
   end
-  apply(name, key)
+  apply(names, key)
 end
 ns.TargetKey = function(key) if state.capturing then choose(state.capturing, key) end end
 
@@ -114,13 +124,20 @@ function ns.TargetOff()
   return true
 end
 
--- Picks a name: with a key set it is used at once, else the key step starts.
+-- A click on a name: a picked one leaves the list, another joins it at the end. With no key yet the key step starts.
 local function pick(name)
   state.msg = nil
-  local t = FoilKeybindsDB.target
-  if t and t.key then return apply(name, t.key) end
-  state.capturing = name
-  draw()
+  local t = cur()
+  if not (t and t.key) then state.capturing = { name }; return draw() end
+  local names, found = {}, false
+  -- Picks in a fight build on the waiting list.
+  for _, n in ipairs(pending and pending[1] or t.names) do if n == name then found = true else names[#names + 1] = n end end
+  if not found then
+    names[#names + 1] = name
+    if not ns.TargetFits(names) then state.msg = L.TARGET_FULL; return draw() end
+  end
+  apply(names, t.key)
+  draw() -- a click in the window: show the new list
 end
 
 -- The window.
@@ -152,7 +169,7 @@ search:SetScript("OnEnterPressed", function(self)
   if text == "" then return end
   local want, first = ns.Fold(text), nil
   for _, g in ipairs(state.groups or {}) do
-    for _, name in ipairs(g.names) do
+    for _, name in ipairs(g.id ~= "picked" and g.names or {}) do -- picked names ignore the search
       if ns.Fold(name) == want then return pick(name) end -- an exact name wins
       first = first or name
     end
@@ -163,7 +180,7 @@ end)
 local note = ns.Text(win, "body", 12, T.muted)
 note:SetPoint("BOTTOMLEFT", 14, 12); note:SetPoint("RIGHT", -14, 0); note:SetJustifyH("LEFT")
 
-local LABEL = { quest = "TARGET_QUEST", near = "TARGET_NEAR", seen = "TARGET_SEEN" }
+local LABEL = { picked = "TARGET_PICKED", quest = "TARGET_QUEST", near = "TARGET_NEAR", seen = "TARGET_SEEN" }
 local lines = {}
 local function line(i)
   if lines[i] then return lines[i] end
@@ -171,6 +188,7 @@ local function line(i)
   b:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -10 - (i - 1) * 26)
   local fs = b:GetFontString(); fs:ClearAllPoints(); fs:SetPoint("LEFT", 10, 0); fs:SetPoint("RIGHT", -10, 0); fs:SetJustifyH("LEFT")
   b.head = ns.Text(b, "mono", 10, T.brass); b.head:SetPoint("LEFT", 2, 0)
+  b.x = ns.Text(b, "mono", 12, T.blood); b.x:SetPoint("RIGHT", -10, 0); b.x:SetText("x")
   b:SetScript("OnClick", function(self) if self.name then pick(self.name) end end)
   lines[i] = b
   return b
@@ -192,17 +210,18 @@ cap:SetScript("OnKeyDown", function(self, key)
 end)
 
 changeBtn:SetScript("OnClick", function()
-  local t = FoilKeybindsDB.target
-  if t and t.name then state.capturing = t.name; state.msg = nil; draw() end
+  local t = cur()
+  if t then state.capturing = copy(t.names); state.msg = nil; draw() end
 end)
 
 draw = function()
-  local t = FoilKeybindsDB.target
-  status:SetText(t and L.TARGET_STATUS:format(t.key, t.name) or L.TARGET_NONE)
+  local t = cur()
+  status:SetText(not t and L.TARGET_NONE or #t.names == 0 and L.TARGET_STATUS_EMPTY:format(t.key)
+    or L.TARGET_STATUS:format(t.key, joined(t.names)))
   changeBtn:SetEnabled(t ~= nil); offBtn:SetEnabled(t ~= nil)
   search.hint:SetShown((search:GetText() or "") == "")
   local map = mapID()
-  state.groups = ns.TargetGroups(questNames(), nearNames(), map and (FoilKeybindsAccount.seen or {})[map], search:GetText())
+  state.groups = ns.TargetGroups(questNames(), nearNames(), map and (FoilKeybindsAccount.seen or {})[map], search:GetText(), t and t.names)
   local n, cut = 0, false
   for _, g in ipairs(state.groups) do
     for k = 0, #g.names do
@@ -211,7 +230,7 @@ draw = function()
       local b = line(n)
       b.name = k > 0 and g.names[k] or nil
       b:SetText(b.name or ""); b.head:SetText(k == 0 and L[LABEL[g.id]] or "")
-      b:SetEnabled(b.name ~= nil); b:Show()
+      b:SetEnabled(b.name ~= nil); b.x:SetShown(g.id == "picked" and k > 0); b:Show()
     end
   end
   for i = n + 1, #lines do lines[i]:Hide() end
@@ -220,7 +239,7 @@ draw = function()
   cap:SetShown(state.capturing ~= nil)
   if state.capturing then
     search:ClearFocus()
-    cap.text:SetText(L.TARGET_PRESS:format(state.capturing))
+    cap.text:SetText(L.TARGET_PRESS:format(joined(state.capturing)))
     cap.sub:SetText(state.msg or L.TARGET_PRESS_SUB); cap.sub:SetTextColor(unpack(state.msg and T.blood or T.muted))
     cap:EnableKeyboard(true)
   else cap:EnableKeyboard(false) end

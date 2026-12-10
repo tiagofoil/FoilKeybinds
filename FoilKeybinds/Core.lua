@@ -1024,8 +1024,13 @@ end
 function ns.Fold(s) return (s:gsub("\195[\128-\191]", FOLD):lower()) end
 
 -- quest, near = name lists; seen = set. A name shows in its first group only; empty groups are left out.
-function ns.TargetGroups(quest, near, seen, query)
+function ns.TargetGroups(quest, near, seen, query, picked)
   local q, shown, out = ns.Fold(query or ""), {}, {}
+  -- The key's names: first, in click order, whatever the search says.
+  if picked and #picked > 0 then
+    for _, name in ipairs(picked) do shown[name] = true end
+    out[1] = { id = "picked", names = picked }
+  end
   local seenList = {}
   for name in pairs(seen or {}) do seenList[#seenList + 1] = name end
   for _, g in ipairs({ { "quest", quest or {} }, { "near", near or {} }, { "seen", seenList } }) do
@@ -1039,7 +1044,18 @@ function ns.TargetGroups(quest, near, seen, query)
   return out
 end
 
-function ns.TargetMacro(name) return "/cleartarget [dead]\n/targetexact " .. name end
+-- Names in order: /targetexact takes the nearest of one name; a later name is tried only while nothing is
+-- targeted. The opening clear drops a corpse or a friend, and out of combat any target (a mob clicked by hand
+-- must not block the key); in a fight a live target stays. Same as Polestar's Buttons.TargetMacro.
+function ns.TargetMacro(names)
+  local lines = { "/cleartarget [nocombat][dead][noharm]" }
+  for i, name in ipairs(names) do
+    if i > 1 then lines[#lines + 1] = "/cleartarget [dead]" end
+    lines[#lines + 1] = "/targetexact [noexists] " .. name
+  end
+  return table.concat(lines, "\n")
+end
+function ns.TargetFits(names) return #ns.TargetMacro(names) <= 255 end
 
 local MOVE = { W = true, A = true, S = true, D = true }
 -- The board's keys (and W A S D), with any modifier, belong to Apply: the target key may not take them.

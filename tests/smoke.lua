@@ -632,14 +632,25 @@ local tg = ns.target.groups
 assert(tg[1].id == "quest" and tg[1].names[1] == "Coyote" and tg[2].names[1] == "Murloc Raider"
   and tg[3].names[1] == "Young Wolf", "target groups")
 click("Coyote")
-assert(ns.target.capturing == "Coyote", "no key step")
+assert(ns.target.capturing and ns.target.capturing[1] == "Coyote", "no key step")
 ns.TargetKey("G")
-assert(not db.target and ns.target.capturing == "Coyote", "board key taken, or the key step ended")
+assert(not db.target and ns.target.capturing[1] == "Coyote", "board key taken, or the key step ended")
 ns.TargetKey("F5")
 local function body() return macros[byName["Target FK"] or 0] or "" end
-assert(db.target and db.target.key == "F5" and binds.F5 == "MACRO Target FK" and body():find("/targetexact Coyote", 1, true), "target key not set")
-click("Murloc Raider") -- a key is set: the same key, the new mob
-assert(binds.F5 == "MACRO Target FK" and body():find("Murloc Raider", 1, true), "mob not switched")
+assert(db.target and db.target.key == "F5" and binds.F5 == "MACRO Target FK" and body():find("/targetexact [noexists] Coyote", 1, true), "target key not set")
+click("Murloc Raider") -- a key is set: the mob joins the list, after Coyote
+assert(binds.F5 == "MACRO Target FK" and body():find("Coyote\n/cleartarget [dead]\n/targetexact [noexists] Murloc Raider", 1, true), "mob not added")
+assert(ns.target.groups[1].id == "picked" and #ns.target.groups[1].names == 2, "no picked group")
+click("Coyote") -- a picked mob: out of the list
+assert(not body():find("Coyote", 1, true) and body():find("Murloc Raider", 1, true), "picked mob not removed")
+click("Murloc Raider") -- the last one: the key stays, the list is empty
+assert(binds.F5 == "MACRO Target FK" and not body():find("targetexact", 1, true) and db.target.key == "F5", "empty list lost the key")
+click("Coyote"); click("Murloc Raider")
+assert(body():find("Coyote", 1, true) and body():find("Murloc Raider", 1, true), "the empty key did not take new mobs")
+db.target.names = { "Coyote Packleader", "Young Goretusk", "Harvest Watcher", "Defias Bandit" }
+click("Young Wolf") -- too long for 255
+assert(#db.target.names == 4 and ns.target.msg == L.TARGET_FULL, "a name past the macro limit was added")
+db.target.names = { "Murloc Raider" }; ns.target.msg = nil
 binds.F6 = "ACTIONBUTTON6"
 local tpop
 local Popup0 = ns.Popup
@@ -649,11 +660,11 @@ assert(tpop and binds.F6 == "ACTIONBUTTON6", "a bound key did not ask first")
 tpop[1][2]()
 assert(binds.F6 == "MACRO Target FK" and (binds.F5 or "") == "", "key change did not give F5 back")
 G.InCombatLockdown = function() return true end
-click("Young Wolf")
-assert(body():find("Murloc Raider", 1, true), "macro changed in combat")
+click("Young Wolf"); click("Coyote") -- two picks in one fight: both wait
+assert(not body():find("Young Wolf", 1, true), "macro changed in combat")
 G.InCombatLockdown = function() return false end
 ns.TargetEvent("PLAYER_REGEN_ENABLED")
-assert(body():find("Young Wolf", 1, true), "pick not done after combat")
+assert(body():find("Young Wolf", 1, true) and body():find("Coyote", 1, true), "picks not all done after combat")
 click(L.TARGET_OFF_BTN)
 assert(not db.target and binds.F6 == "ACTIONBUTTON6" and not byName["Target FK"], "Turn off")
 -- Enter: an exact name wins over the first match ("Wolf" seen, "Timber Wolf" in quests).
@@ -664,14 +675,23 @@ G.SlashCmdList.FOILKEYBINDS("alvo")
 local sbox
 for _, t in ipairs(frames) do if t.__scripts.OnEnterPressed and rawget(t, "hint") then sbox = t end end
 sbox:SetText("Wolf"); sbox.__scripts.OnTextChanged(sbox); sbox.__scripts.OnEnterPressed(sbox)
-assert(ns.target.capturing == "Wolf", "Enter did not take the exact name: " .. tostring(ns.target.capturing))
+assert(ns.target.capturing[1] == "Wolf", "Enter did not take the exact name: " .. tostring(ns.target.capturing[1]))
 ns.target.capturing = nil; sbox:SetText("")
+-- Enter with a picked name: the typed text adds its match, the picked name stays.
+ns.SetTarget({ "Coyote" }, "F5")
+sbox:SetText("mur"); G.SlashCmdList.FOILKEYBINDS("alvo"); sbox.__scripts.OnEnterPressed(sbox)
+assert(db.target.names[1] == "Coyote" and db.target.names[2] == "Murloc Raider", "Enter took a picked name: " .. table.concat(db.target.names, ","))
+sbox:SetText(""); ns.TargetOff()
 -- An alt on shared bindings: the key already holds Target FK; its Turn off leaves the key alone.
 binds.F7 = "MACRO Target FK"
-ns.SetTarget("Coyote", "F7"); ns.TargetOff()
+ns.SetTarget({ "Coyote" }, "F7"); ns.TargetOff()
 assert(binds.F7 == "MACRO Target FK", "Turn off on an alt unbound a key another character set")
 binds.F7 = nil
-ns.SetTarget("Coyote", "F5")
+db.target = { name = "Coyote", key = "F9" } -- saved by the one-name version
+G.SlashCmdList.FOILKEYBINDS("alvo")
+assert(ns.target.groups[1].id == "picked" and ns.target.groups[1].names[1] == "Coyote", "old one-name target not read")
+db.target = nil
+ns.SetTarget({ "Coyote" }, "F5")
 local backup0 = db.backup; db.backup = nil
 ns.ResetAll()
 assert(not db.target and (binds.F5 or "") == "" and not byName["Target FK"], "Reset all kept the target key")
