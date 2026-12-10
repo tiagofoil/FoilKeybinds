@@ -48,6 +48,17 @@ for i, t in ipairs({ { "keys", L.TAB_KEYS }, { "guide", L.TAB_GUIDE }, { "macros
   tabs[t[1]] = b
 end
 showTab("keys")
+-- Target key (Target.lua): a small icon button in the title bar, next to the close x, on every tab.
+local targetBtn = CreateFrame("Button", nil, f)
+targetBtn:SetSize(22, 22); targetBtn:SetPoint("RIGHT", f.close, "LEFT", -4, 0)
+targetBtn.icon = ns.IconFrame(targetBtn, 20); targetBtn.icon:SetPoint("CENTER")
+targetBtn.icon.tex:SetTexture("Interface\\Icons\\Ability_Hunter_SniperShot")
+targetBtn:SetScript("OnClick", function() ns.OpenTarget() end)
+targetBtn:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT"); GameTooltip:SetText(L.TARGET_TITLE); GameTooltip:AddLine(L.TARGET_TIP, 0.8, 0.8, 0.8, true); GameTooltip:Show()
+end)
+targetBtn:SetScript("OnLeave", GameTooltip_Hide)
+f.targetBtn = targetBtn
 -- Opens the window on a tab (keys, guide, macros or settings).
 function ns.OpenWindow(tab) f:Show(); showTab(tab) end
 
@@ -958,7 +969,7 @@ end
 -- are off. The cheat sheet keeps showing the live (applied) keys. Nothing here writes FoilKeybindsDB.keys.
 local banner = CreateFrame("Frame", nil, keysPane)
 banner:SetHeight(22); banner:Hide()
-banner:SetPoint("LEFT", tabs.settings, "RIGHT", 14, 0); banner:SetPoint("RIGHT", f.close, "LEFT", -6, 0)
+banner:SetPoint("LEFT", tabs.settings, "RIGHT", 14, 0); banner:SetPoint("RIGHT", f.targetBtn, "LEFT", -6, 0)
 ns.RoundSkin(banner, { T.brass[1], T.brass[2], T.brass[3], 0.16 }, T.brass)
 banner.cancel = ns.Button(banner, 80, 18, L.PREVIEW_CANCEL)
 banner.cancel:SetWidth(math.max(80, banner.cancel:GetFontString():GetStringWidth() + 20)); banner.cancel:SetPoint("RIGHT", -2, 0)
@@ -1161,6 +1172,7 @@ SlashCmdList.FOILKEYBINDS = function(msg)
   elseif word == "cheat" or word == "cola" then ns.ToggleCheat()
   elseif CONFIG[word] then ns.OpenWindow("settings")
   elseif word == "guide" or word == "guia" then ns.OpenWindow("guide")
+  elseif word == "target" or word == "alvo" then ns.OpenTarget()
   elseif word == "wizard" or word == "assistente" then ns.guide.hint = L.WIZARD_STEP1; ns.OpenWindow("guide")
   elseif not (FoilKeybindsDB.wizard and FoilKeybindsDB.wizard.seen) and not hasKeys() then
     FoilKeybindsDB.wizard = FoilKeybindsDB.wizard or {}

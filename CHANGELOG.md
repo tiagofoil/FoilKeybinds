@@ -1,3 +1,11 @@
+# Foil Keybinds 1.3.0
+
+## New: target key
+- One key that targets the mobs you pick, for quests and farming. Open it with the crosshair button next to the window's x, with /fkb target, or with a key from the game's Key Bindings menu (AddOns).
+- The picker suggests your quest kill targets, the hostile mobs near you, and the mobs you have seen on this map. Type to search.
+- Pick one mob or a few. The key tries them in order and takes the nearest mob of the first name it finds. In a fight, it does not change a live target.
+- Press any key you like; keys on your Keys tab are not offered. "Turn off" gives the key its old action back.
+
 # Foil Keybinds 1.2.0
 
 ## New: Macros tab
