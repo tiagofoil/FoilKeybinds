@@ -612,14 +612,14 @@ G.SetBinding = function(k, v) binds[k] = v end
 G.SetBindingMacro = function(k, m) binds[k] = "MACRO " .. m end
 G.DeleteMacro = function(i) macros[i] = nil; for n, j in pairs(byName) do if j == i then byName[n] = nil end end end
 G.GetBindingName = function(a) return a end
-G.UnitExists = function() return true end
+local unitNames = { nameplate1 = "Murloc Raider", mouseover = "Young Wolf" }
+G.UnitExists = function(u) return not tostring(u):find("^nameplate") or unitNames[u] ~= nil end
 G.UnitIsPlayer = function() return false end
 G.UnitCanAttack = function() return true end
-local unitNames = { nameplate1 = "Murloc Raider", mouseover = "Young Wolf" }
 local UnitName0 = G.UnitName
 G.UnitName = function(u) return unitNames[u] or UnitName0(u) end
 G.C_Map = { GetBestMapForUnit = function() return 52 end }
-G.C_NamePlate = { GetNamePlates = function() return { { namePlateUnitToken = "nameplate1" } } end }
+G.C_NamePlate = { GetNamePlates = function() return { {} } end } -- in game the frames gave no token: read the units
 G.QUEST_MONSTERS_KILLED = "%s slain: %d/%d"
 G.C_QuestLog = { GetNumQuestLogEntries = function() return 2 end,
   GetInfo = function(i) return i == 1 and { isHeader = true } or { questID = 7 } end,

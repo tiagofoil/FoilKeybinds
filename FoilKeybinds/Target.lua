@@ -33,10 +33,11 @@ function ns.TargetSeen(unit)
   ns.AddSeen(FoilKeybindsAccount.seen, map, name)
 end
 
+-- The unit tokens, not the plate frames: in game the frames gave no namePlateUnitToken.
 local function nearNames()
   local out = {}
-  for _, plate in ipairs(C_NamePlate and C_NamePlate.GetNamePlates and C_NamePlate.GetNamePlates() or {}) do
-    local name = plate.namePlateUnitToken and hostileName(plate.namePlateUnitToken)
+  for i = 1, 40 do
+    local name = hostileName("nameplate" .. i)
     if name then out[#out + 1] = name end
   end
   return out
