@@ -5,19 +5,23 @@ A WoW Forever addon that puts your whole layout on the keys near WASD. Each key 
 
 ## Screenshots
 
-![The editor: one key per macro, five slots each](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/editor.png)
+![The Keys tab: one key per macro, five slots each](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/keys-tab.png)
 
-![The editor with its side panels open](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/editor-side-panels.png)
+![Show macro and Pick a spell: the macro text the addon writes, and a searchable spell list](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/side-panels.png)
 
-![The Guide tab: your spec's abilities in rotation order, with the key each one is on](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/guide.png)
+![The Macros tab: ready-made macros for your class, with what each one does](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/macros-tab.png)
 
-![The wizard: pick a key for each job, step by step](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/wizard.png)
+![The target key: pick the mobs, the key tries them in order](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/target-key.png)
 
-![The cheat sheet](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/cheat-sheet.png) ![The cheat sheet at 0% background](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/cheat-sheet-no-background.png)
+![The Guide tab: your spec's abilities in rotation order, with the key each one is on](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/guide-tab.png)
 
-![Settings](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/settings.png)
+![Build my layout: pick a key for each job, step by step](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/build-my-layout.png)
 
-![Login repair popup](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/login-repair.png)
+![The cheat sheet in game](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/cheat-sheet-game.png)
+
+![Settings](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/settings-tab.png)
+
+![Apply asks first: it lists every macro, bar slot and keybind it will change](https://raw.githubusercontent.com/tiagofoil/FoilKeybinds/main/docs/screenshots/apply-preview.png)
 
 ## What it does
 
@@ -25,7 +29,7 @@ A WoW Forever addon that puts your whole layout on the keys near WASD. Each key 
 - Guide tab for all 9 classes (`/fkb guide`): the main abilities of your spec in rotation order, what each one is for and which key it is on, plus a ready-made layout for levels 1-19, 20-39 and 40-60. Every layout uses the same home keys: the rotation (a castsequence where it works) on Mouse 4, the wand or a second attack on Mouse 5, crowd control on E, DoTs on F and Q, big damage on R, items on V (see `docs/spec-v6.md`). Preview a layout, then Use it; Undo brings your own keys back. The guides are new; report a wrong key in the GitHub issues.
 - Wizard for new players (`/fkb wizard`, or the "Build my layout" tile on the Guide tab): it walks through the guide layout of your spec one meaning at a time (main attack, crowd control, items...) and you click the key you want for each group. The last page lists every key with the macro Apply will write. It opens once by itself on the first `/fkb` with no keys, and remembers your picks for the next level range.
 - Macros tab: the macros the WoW Forever class guides recommend for your class, with what each one does. "Put on a key" places a ready one on a key column (it asks before it replaces anything); the others have "Copy text" for the game's macro window.
-- Target key: one key that targets the mobs you pick (quest targets, mobs near you, mobs seen on the map), nearest first. Open it with /fkb target.
+- Target key: one key that targets the mobs you pick: your quest kill targets, mobs near you, or mobs seen on the map. Pick one or a few; the key tries them in order and takes the nearest mob of the first name it finds. In a fight it does not change a live target. Open it with the crosshair button next to the window's x, with `/fkb target`, or with a key from the game's Key Bindings menu (Foil Keybinds section).
 - Options per column: no clip, keep on and stop casting; Start attack on the key card; equipped trinkets in "cast with".
 - QoL item buttons: Heal button (health potion in combat, bandage out of combat), Eat and drink (best food and water in one click), Healthstone or potion. The guide layouts put them on V, Shift+V and Alt+V.
 - Layouts menu: save your keys under a name; load, overwrite, rename or delete a saved layout; or copy the keys of another character of your class. Before a layout, a copy or an Undo replaces your keys, they are saved there automatically (the last 10).
@@ -41,7 +45,7 @@ A WoW Forever addon that puts your whole layout on the keys near WASD. Each key 
 
 Type `/fkb` (or left click the addon compartment entry) to open the editor. Set your keys, then click Apply. Undo takes back your last edit, one step per click. Reset all puts back what the first Apply changed (bindings, bar slots and macros); your key setups stay.
 
-Commands: `/fkb`, `/fkb set Q Shadow Bolt`, `/fkb apply`, `/fkb undo` (one edit back), `/fkb reset` (Reset all), `/fkb cheat` (or `/fkb cola`) to show or hide the cheat sheet, `/fkb guide` (or `/fkb guia`) for the class guide and ready-made layouts, `/fkb wizard` (or `/fkb assistente`) for the wizard, `/fkb config` (or `/fkb settings`, `/fkb opcoes`) for the settings.
+Commands: `/fkb`, `/fkb set Q Shadow Bolt`, `/fkb apply`, `/fkb undo` (one edit back), `/fkb reset` (Reset all), `/fkb cheat` (or `/fkb cola`) to show or hide the cheat sheet, `/fkb guide` (or `/fkb guia`) for the class guide and ready-made layouts, `/fkb wizard` (or `/fkb assistente`) for the wizard, `/fkb target` (or `/fkb alvo`) for the target key, `/fkb config` (or `/fkb settings`, `/fkb opcoes`) for the settings.
 
 Settings also open from the gear in the editor's title bar, a right click on the compartment entry, and Options > AddOns > Foil Keybinds. They are account-wide; the cheat sheet position and whether it is shown stay per character.
 
