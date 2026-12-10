@@ -248,7 +248,6 @@ win:SetScript("OnHide", function() state.capturing, state.msg = nil, nil end)
 
 function ns.OpenTarget() win:Show(); draw() end
 FoilKeybinds_OpenTarget = ns.OpenTarget -- Bindings.xml
-BINDING_HEADER_FOILKEYBINDS = "Foil Keybinds"
 BINDING_NAME_FOILKEYBINDS_TARGET = L.TARGET_BINDING
 
 -- Learning and the combat queue.

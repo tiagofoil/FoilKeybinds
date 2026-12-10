@@ -1,5 +1,5 @@
 <Bindings>
-  <Binding name="FOILKEYBINDS_TARGET" header="FOILKEYBINDS" category="ADDONS">
+  <Binding name="FOILKEYBINDS_TARGET" category="Foil Keybinds">
     FoilKeybinds_OpenTarget()
   </Binding>
 </Bindings>
